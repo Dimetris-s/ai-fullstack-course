@@ -22,9 +22,9 @@ Telegram-бот на Node.js и Hono с трёхслойной архитект�
 
 ## Скриншоты
 
-`/joke` и `/joke` с категорией:
+`/joke` с категориями (`Pun`, `misc`, `christmas`), `/dog` и `/joke` без аргумента. Ответ на двухчастную шутку спрятан под спойлер:
 
-![/joke](docs/screenshots/joke.png)
+![Диалог с ботом: /joke и /dog](docs/screenshots/joke.jpg)
 
 ## Запуск
 
