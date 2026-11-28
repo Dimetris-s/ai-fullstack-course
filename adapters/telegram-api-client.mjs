@@ -30,6 +30,10 @@ export const telegramApiClient = {
     await this.call("sendMessage", body);
   },
 
+  async sendPhoto({ chatId, photoUrl, caption }) {
+    await this.call("sendPhoto", { chat_id: chatId, photo: photoUrl, caption, parse_mode: "HTML" });
+  },
+
   async setWebhook({ url, secretToken }) {
     return this.call("setWebhook", { url, secret_token: secretToken });
   },

@@ -17,6 +17,8 @@ export const weatherApiClient = {
   async findCity({ name }) {
     const params = new URLSearchParams({ name, count: "1", language: "ru" });
     const response = await fetch(`${GEOCODING_URL}?${params}`);
+    if (!response.ok) throw new Error(`Open-Meteo geocoding error ${response.status}`);
+
     const data = await response.json();
     const city = data.results?.[0];
 
@@ -39,6 +41,8 @@ export const weatherApiClient = {
       timezone: "auto",
     });
     const response = await fetch(`${FORECAST_URL}?${params}`);
+    if (!response.ok) throw new Error(`Open-Meteo forecast error ${response.status}`);
+
     const data = await response.json();
     const current = data.current;
 

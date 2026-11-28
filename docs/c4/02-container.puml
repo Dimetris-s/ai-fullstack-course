@@ -1,0 +1,32 @@
+@startuml 02-container
+!include <C4/C4_Container>
+
+title Container — CRM Telegram Bot (week 1)
+
+Person(user, "Пользователь Telegram", "Пишет боту команды")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(cfEdge, "Cloudflare Edge", "<random>.trycloudflare.com")
+System_Ext(openMeteo, "Open-Meteo", "Погода и геокодинг")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+System_Ext(jokeApi, "JokeAPI", "Шутки")
+System_Ext(dogApi, "Dog CEO", "Фото собак")
+
+System_Boundary(crm, "CRM Bot Backend") {
+  Container(tunnel, "Tunnel Client", "cloudflared (npm run tunnel)", "Держит исходящее соединение с Cloudflare и пробрасывает запросы на localhost:3002")
+  Container(backend, "Bot Backend", "Node.js, Hono, @hono/node-server (npm start)", "HTTP-сервер на :3002: webhook, роутинг команд, use cases, адаптеры внешних API")
+}
+
+Rel(user, telegram, "Команды", "Telegram app")
+Rel(telegram, cfEdge, "Update", "HTTPS POST /telegram/webhook")
+Rel(tunnel, cfEdge, "Открывает тоннель", "QUIC, исходящее")
+Rel(cfEdge, tunnel, "Входящий запрос", "Tunnel")
+Rel(tunnel, backend, "Проксирует запрос", "HTTP localhost:3002")
+Rel(backend, telegram, "Ответы", "HTTPS/JSON")
+Rel(backend, openMeteo, "Погода", "HTTPS/JSON")
+Rel(backend, frankfurter, "Курсы", "HTTPS/JSON")
+Rel(backend, jokeApi, "Шутки", "HTTPS/JSON")
+Rel(backend, dogApi, "Фото", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,27 @@
+@startuml 01-context
+!include <C4/C4_Context>
+
+title System Context — CRM Telegram Bot (week 1)
+
+Person(user, "Пользователь Telegram", "Пишет боту команды: /start, /convert, /weather, /joke, /dog")
+
+System(bot, "CRM Bot Backend", "Отвечает на команды бота: курсы валют, погода, шутки, фото собак")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставляет сообщения через webhook, принимает ответы")
+System_Ext(cloudflare, "Cloudflare Quick Tunnel", "<random>.trycloudflare.com: публичный HTTPS-адрес для локального сервера")
+System_Ext(openMeteo, "Open-Meteo", "Геокодинг и текущая погода, без ключа")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ, без ключа")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev: случайные шутки по категориям")
+System_Ext(dogApi, "Dog CEO", "dog.ceo: случайные фото собак")
+
+Rel(user, telegram, "Команды и геолокация", "Telegram app")
+Rel(telegram, cloudflare, "Update", "HTTPS POST /telegram/webhook")
+Rel(cloudflare, bot, "Проксирует запрос", "Tunnel")
+Rel(bot, telegram, "sendMessage, sendPhoto, setWebhook, setMyCommands", "HTTPS/JSON")
+Rel(bot, openMeteo, "Город → координаты → погода", "HTTPS/JSON")
+Rel(bot, frankfurter, "Курсы и список валют", "HTTPS/JSON")
+Rel(bot, jokeApi, "Шутка и список категорий", "HTTPS/JSON")
+Rel(bot, dogApi, "Ссылка на фото", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

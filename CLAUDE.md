@@ -20,10 +20,16 @@ presentation/telegram-texts.mjs              — все тексты ответ�
 application/show-commands-use-case.mjs       — список команд бота
 application/get-weather-use-case.mjs         — погода по городу или координатам
 application/convert-currency-use-case.mjs    — конвертация валют
+application/show-joke-use-case.mjs           — шутка по категории
+application/show-dog-use-case.mjs            — случайное фото собаки
 
 adapters/telegram-api-client.mjs             — Telegram Bot API
 adapters/weather-api-client.mjs              — Open-Meteo (геокодинг + текущая погода), без ключа
 adapters/frankfurter-api-client.mjs          — Frankfurter (курсы ЕЦБ), без ключа
+adapters/joke-api-client.mjs                 — JokeAPI, без ключа
+adapters/dog-api-client.mjs                  — Dog CEO, без ключа
+
+docs/c4/                                     — C4-диаграммы (PlantUML + SVG), пересобрать: plantuml -tsvg docs/c4/*.puml
 ```
 
 Запуск:
@@ -50,6 +56,8 @@ adapters/frankfurter-api-client.mjs          — Frankfurter (курсы ЕЦБ)
 Обёртки над внешними системами.
 - Единственное место, где известен формат внешнего API: URL, токены, имена полей (`chat_id`, `temperature_2m`, коды погоды WMO).
 - Наружу отдаёт методы с camelCase-параметрами и нейтральные данные (например, `condition: "rain"` вместо WMO-кода).
+- Если API ответил не 2xx или сеть недоступна — бросает `Error`. Ожидаемые «пустые» ответы (город не найден, нет такой категории шуток) возвращает как `null`, это не ошибка.
+- Роутер ловит любые ошибки и отвечает пользователю понятным сообщением (`telegramTexts.error()`), бот не падает и не молчит.
 - Ничего не импортирует из других слоёв.
 
 ## Направление зависимостей
@@ -73,6 +81,6 @@ index.mjs    → presentation, application, adapters   (сборка и стар
 
 ## Как развивать проект
 
-- **Новая команда бота:** use case в `application/`, текст в `telegram-texts.mjs`, ветка в `telegram-message-router.mjs`, строка в списке `showCommandsUseCase`.
+- **Новая команда бота:** адаптер в `adapters/` (если нужен новый API), use case в `application/`, текст в `telegram-texts.mjs`, ветка в `telegram-message-router.mjs`, строка в списке `showCommandsUseCase`, обновить `docs/c4/03-component.puml` и пересобрать SVG.
 - **Новая внешняя система:** новый файл в `adapters/`, use case вызывает его напрямую.
 - **Новый канал** (Discord, HTTP API дашборда): новые файлы в `presentation/`, которые вызывают те же use cases.

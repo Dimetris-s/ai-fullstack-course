@@ -72,7 +72,26 @@ export const telegramTexts = {
     return lines.join("\n");
   },
 
+  joke(joke) {
+    const body = joke.setup
+      ? `${escapeHtml(joke.setup)}\n\n<tg-spoiler>${escapeHtml(joke.delivery)}</tg-spoiler>`
+      : escapeHtml(joke.text);
+    return `😂 <i>${escapeHtml(joke.category)}</i>\n\n${body}`;
+  },
+
+  unknownJokeCategory({ category, categories }) {
+    return [
+      `😕 Не знаю категорию «${escapeHtml(category)}».`,
+      `Доступны: <code>${categories.join(" ")}</code>`,
+      "Например: <code>/joke programming</code>",
+    ].join("\n");
+  },
+
+  dogCaption() {
+    return "🐶 Гав!";
+  },
+
   error() {
-    return "⚠️ Что-то пошло не так, попробуй ещё раз чуть позже.";
+    return "⚠️ Сервис сейчас не отвечает, поэтому не получилось выполнить команду. Попробуй ещё раз чуть позже.";
   },
 };

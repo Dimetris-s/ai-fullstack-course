@@ -1,0 +1,45 @@
+@startuml 04-deployment
+!include <C4/C4_Deployment>
+
+title Deployment — CRM Telegram Bot (week 1, локальный запуск)
+
+Deployment_Node(userDevice, "Устройство пользователя", "iOS / Android / Desktop") {
+  Container(tgClient, "Telegram Client", "Telegram app", "Чат с ботом")
+}
+
+Deployment_Node(telegramCloud, "Telegram Cloud", "Telegram") {
+  Container_Ext(botApi, "Telegram Bot API", "HTTPS", "api.telegram.org")
+}
+
+Deployment_Node(cloudflareNet, "Cloudflare Network", "Cloudflare") {
+  Container_Ext(cfEdge, "Публичный HTTPS-адрес", "Quick Tunnel", "<random>.trycloudflare.com, меняется при каждом запуске")
+}
+
+Deployment_Node(publicApis, "Публичные API", "Интернет") {
+  Container_Ext(openMeteo, "Open-Meteo", "HTTPS", "api.open-meteo.com, geocoding-api.open-meteo.com")
+  Container_Ext(frankfurter, "Frankfurter", "HTTPS", "api.frankfurter.dev")
+  Container_Ext(jokeApi, "JokeAPI", "HTTPS", "v2.jokeapi.dev")
+  Container_Ext(dogApi, "Dog CEO", "HTTPS", "dog.ceo")
+}
+
+Deployment_Node(devMachine, "Машина разработчика", "macOS") {
+  Deployment_Node(cfProcess, "Процесс cloudflared", "cloudflared") {
+    Container(tunnel, "Tunnel Client", "cloudflared tunnel --url http:~//localhost:3002", "Пробрасывает запросы на локальный порт")
+  }
+  Deployment_Node(nodeRuntime, "Node.js runtime", "Node.js v26") {
+    Container(backend, "Bot Backend", "Hono 4.13, @hono/node-server 2.1", "localhost:3002; секреты в token.mjs и .env")
+  }
+}
+
+Rel(tgClient, botApi, "Сообщения", "MTProto")
+Rel(botApi, cfEdge, "Update", "HTTPS POST /telegram/webhook")
+Rel(tunnel, cfEdge, "Исходящее соединение", "QUIC")
+Rel(tunnel, backend, "Проксирует", "HTTP :3002")
+Rel(backend, botApi, "Ответы", "HTTPS/JSON")
+Rel(backend, openMeteo, "", "HTTPS")
+Rel(backend, frankfurter, "", "HTTPS")
+Rel(backend, jokeApi, "", "HTTPS")
+Rel(backend, dogApi, "", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
