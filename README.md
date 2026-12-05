@@ -23,7 +23,19 @@ Telegram-бот на Node.js и Hono с трёхслойной архитект�
 
 ## Скриншоты
 
-`/joke` с категориями (`Pun`, `misc`, `christmas`), `/dog` и `/joke` без аргумента. Ответ на двухчастную шутку спрятан под спойлер:
+`/start` — приветствие и список команд:
+
+![Диалог с ботом: /start](docs/screenshots/start.png)
+
+`/weather`: без города, реальный город и бессмыслица, которую WeatherAPI не распознал:
+
+![Диалог с ботом: /weather](docs/screenshots/weather.png)
+
+`/convert`: успешная конвертация и ошибки контракта — не хватает аргументов, сумма не число:
+
+![Диалог с ботом: /convert](docs/screenshots/convert.png)
+
+⭐ `/joke` с категориями (`Pun`, `misc`, `christmas`), `/dog` и `/joke` без аргумента. Ответ на двухчастную шутку спрятан под спойлер:
 
 ![Диалог с ботом: /joke и /dog](docs/screenshots/joke.jpg)
 
