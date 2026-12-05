@@ -16,7 +16,7 @@ Deployment_Node(cloudflareNet, "Cloudflare Network", "Cloudflare") {
 }
 
 Deployment_Node(publicApis, "Публичные API", "Интернет") {
-  Container_Ext(openMeteo, "Open-Meteo", "HTTPS", "api.open-meteo.com, geocoding-api.open-meteo.com")
+  Container_Ext(weatherApi, "WeatherAPI.com", "HTTPS", "api.weatherapi.com")
   Container_Ext(frankfurter, "Frankfurter", "HTTPS", "api.frankfurter.dev")
   Container_Ext(jokeApi, "JokeAPI", "HTTPS", "v2.jokeapi.dev")
   Container_Ext(dogApi, "Dog CEO", "HTTPS", "dog.ceo")
@@ -27,7 +27,7 @@ Deployment_Node(devMachine, "Машина разработчика", "macOS") {
     Container(tunnel, "Tunnel Client", "cloudflared tunnel --url http:~//localhost:3002", "Пробрасывает запросы на локальный порт")
   }
   Deployment_Node(nodeRuntime, "Node.js runtime", "Node.js v26") {
-    Container(backend, "Bot Backend", "Hono 4.13, @hono/node-server 2.1", "localhost:3002; секреты в token.mjs и .env")
+    Container(backend, "Bot Backend", "Hono 4.13, @hono/node-server 2.1", "localhost:3002; токен бота и ключ WeatherAPI в token.mjs, остальное в .env")
   }
 }
 
@@ -36,7 +36,7 @@ Rel(botApi, cfEdge, "Update", "HTTPS POST /telegram/webhook")
 Rel(tunnel, cfEdge, "Исходящее соединение", "QUIC")
 Rel(tunnel, backend, "Проксирует", "HTTP :3002")
 Rel(backend, botApi, "Ответы", "HTTPS/JSON")
-Rel(backend, openMeteo, "", "HTTPS")
+Rel(backend, weatherApi, "", "HTTPS")
 Rel(backend, frankfurter, "", "HTTPS")
 Rel(backend, jokeApi, "", "HTTPS")
 Rel(backend, dogApi, "", "HTTPS")

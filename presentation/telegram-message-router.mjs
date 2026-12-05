@@ -1,21 +1,18 @@
 import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
 import { showCommandsUseCase } from '../application/show-commands-use-case.mjs';
-import { getWeatherUseCase } from '../application/get-weather-use-case.mjs';
+import { showWeatherUseCase } from '../application/show-weather-use-case.mjs';
 import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
 import { showJokeUseCase } from '../application/show-joke-use-case.mjs';
 import { showDogUseCase } from '../application/show-dog-use-case.mjs';
-import { telegramTexts } from './telegram-texts.mjs';
+import { telegramTexts } from '../application/telegram-texts.mjs';
+
+const AMOUNT_PATTERN = /^\d+([.,]\d+)?$/;
 
 export const telegramMessageRouter = {
   async route(message) {
     const chatId = message.chat.id;
 
     try {
-      if (message.location) {
-        await this.handleWeather({ chatId, location: message.location });
-        return;
-      }
-
       if (!message.text) return;
 
       const [commandWithBot, ...args] = message.text.trim().split(/\s+/);
@@ -25,94 +22,48 @@ export const telegramMessageRouter = {
 
       switch (command) {
         case "start":
-          await this.handleStart({ chatId, firstName: message.from?.first_name });
+          await showCommandsUseCase.execute({ chatId, firstName: message.from?.first_name });
           break;
         case "weather":
-          await this.handleWeather({ chatId, city: args.join(" ") });
+          await showWeatherUseCase.execute({ chatId, city: this.parseCity(args) });
           break;
         case "convert":
-          await this.handleConvert({ chatId, args });
+          await convertCurrencyUseCase.execute({ chatId, ...this.parseConvertArgs(args) });
           break;
         case "joke":
-          await this.handleJoke({ chatId, category: args.join("") });
+          await showJokeUseCase.execute({ chatId, category: args.join("") });
           break;
         case "dog":
-          await this.handleDog({ chatId });
+          await showDogUseCase.execute({ chatId });
           break;
         default:
-          await this.handleUnknown({ chatId });
+          await showCommandsUseCase.execute({ chatId, isUnknownCommand: true });
       }
     } catch (error) {
       console.error("Failed to handle message", error);
-      await telegramApiClient.sendMessage({ chatId, text: telegramTexts.error() });
+      await telegramApiClient
+        .sendMessage({ chatId, text: telegramTexts.error() })
+        .catch((sendError) => console.error("Failed to send error message", sendError));
     }
   },
 
-  async handleStart({ chatId, firstName }) {
-    const commands = showCommandsUseCase.execute();
-    await telegramApiClient.sendMessage({ chatId, text: telegramTexts.greeting({ firstName, commands }) });
+  // Город может состоять из нескольких слов («New York»), поэтому склеиваем их.
+  parseCity(args) {
+    return args.length > 0 ? args.join(" ") : undefined;
   },
 
-  async handleUnknown({ chatId }) {
-    const commands = showCommandsUseCase.execute();
-    await telegramApiClient.sendMessage({ chatId, text: telegramTexts.unknownCommand({ commands }) });
-  },
-
-  async handleWeather({ chatId, city, location }) {
-    if (!city && !location) {
-      await telegramApiClient.sendMessage({
-        chatId,
-        text: telegramTexts.askLocation(),
-        keyboard: [[{ text: telegramTexts.locationButton, requestLocation: true }]],
-      });
-      return;
-    }
-
-    const result = await getWeatherUseCase.execute(
-      location ? { latitude: location.latitude, longitude: location.longitude } : { city },
-    );
-
-    const text = result.error === "cityNotFound"
-      ? telegramTexts.cityNotFound({ city })
-      : telegramTexts.weather(result);
-
-    await telegramApiClient.sendMessage({ chatId, text, removeKeyboard: true });
-  },
-
-  async handleConvert({ chatId, args }) {
-    if (args.length !== 3) {
-      await telegramApiClient.sendMessage({ chatId, text: telegramTexts.convertUsage() });
-      return;
-    }
-
-    const [amountText, from, to] = args;
-    const result = await convertCurrencyUseCase.execute({
-      amount: Number(amountText.replace(",", ".")),
+  // /convert <сумма> <из> <в>. Лишние слова попадают в «в» и не пройдут проверку валюты в use case.
+  parseConvertArgs([amountText, from, ...rest]) {
+    return {
+      amount: this.parseAmount(amountText),
       from,
-      to,
-    });
-
-    const textByError = {
-      invalidAmount: () => telegramTexts.invalidAmount(),
-      unknownCurrency: () => telegramTexts.unknownCurrency(result),
+      to: rest.length > 0 ? rest.join(" ") : undefined,
     };
-    const text = result.error ? textByError[result.error]() : telegramTexts.conversion(result);
-
-    await telegramApiClient.sendMessage({ chatId, text });
   },
 
-  async handleJoke({ chatId, category }) {
-    const result = await showJokeUseCase.execute({ category });
-
-    const text = result.error === "unknownCategory"
-      ? telegramTexts.unknownJokeCategory({ category, categories: result.categories })
-      : telegramTexts.joke(result);
-
-    await telegramApiClient.sendMessage({ chatId, text });
-  },
-
-  async handleDog({ chatId }) {
-    const { imageUrl } = await showDogUseCase.execute();
-    await telegramApiClient.sendPhoto({ chatId, photoUrl: imageUrl, caption: telegramTexts.dogCaption() });
+  // undefined — суммы нет, NaN — вместо суммы что-то, что не является числом.
+  parseAmount(text) {
+    if (text === undefined) return undefined;
+    return AMOUNT_PATTERN.test(text) ? Number(text.replace(",", ".")) : NaN;
   },
 };

@@ -16,6 +16,6 @@ serve({ fetch: telegramWebhookServer.app.fetch, port: PORT }, async (info) => {
   });
   console.log(`setWebhook ${webhookUrl}:`, webhookResult);
 
-  const commandsResult = await telegramApiClient.setMyCommands({ commands: showCommandsUseCase.execute() });
+  const commandsResult = await telegramApiClient.setMyCommands({ commands: showCommandsUseCase.commands });
   console.log("setMyCommands:", commandsResult);
 });

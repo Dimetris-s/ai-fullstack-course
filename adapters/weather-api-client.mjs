@@ -1,57 +1,51 @@
-const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
+import { WEATHER_API_KEY } from '../token.mjs';
 
-// WMO weather codes → нейтральные состояния, чтобы остальные слои не знали формат Open-Meteo.
-const CONDITION_BY_WMO_CODE = {
-  0: "clear",
-  1: "partlyCloudy", 2: "partlyCloudy",
-  3: "cloudy",
-  45: "fog", 48: "fog",
-  51: "drizzle", 53: "drizzle", 55: "drizzle", 56: "drizzle", 57: "drizzle",
-  61: "rain", 63: "rain", 65: "rain", 66: "rain", 67: "rain", 80: "rain", 81: "rain", 82: "rain",
-  71: "snow", 73: "snow", 75: "snow", 77: "snow", 85: "snow", 86: "snow",
-  95: "thunderstorm", 96: "thunderstorm", 99: "thunderstorm",
+const CURRENT_WEATHER_URL = "https://api.weatherapi.com/v1/current.json";
+const LOCATION_NOT_FOUND_CODE = 1006;
+
+// Коды состояний WeatherAPI.com → нейтральные состояния, чтобы остальные слои не знали формат API.
+// Полный список: https://www.weatherapi.com/docs/weather_conditions.json
+const CONDITION_BY_CODE = {
+  1000: "clear",
+  1003: "partlyCloudy",
+  1006: "cloudy", 1009: "cloudy",
+  1030: "fog", 1135: "fog", 1147: "fog",
+  1072: "drizzle", 1150: "drizzle", 1153: "drizzle", 1168: "drizzle", 1171: "drizzle",
+  1063: "rain", 1180: "rain", 1183: "rain", 1186: "rain", 1189: "rain", 1192: "rain", 1195: "rain",
+  1198: "rain", 1201: "rain", 1240: "rain", 1243: "rain", 1246: "rain",
+  1066: "snow", 1069: "snow", 1114: "snow", 1117: "snow", 1204: "snow", 1207: "snow", 1210: "snow",
+  1213: "snow", 1216: "snow", 1219: "snow", 1222: "snow", 1225: "snow", 1237: "snow", 1249: "snow",
+  1252: "snow", 1255: "snow", 1258: "snow", 1261: "snow", 1264: "snow",
+  1087: "thunderstorm", 1273: "thunderstorm", 1276: "thunderstorm", 1279: "thunderstorm", 1282: "thunderstorm",
 };
 
 export const weatherApiClient = {
-  async findCity({ name }) {
-    const params = new URLSearchParams({ name, count: "1", language: "ru" });
-    const response = await fetch(`${GEOCODING_URL}?${params}`);
-    if (!response.ok) throw new Error(`Open-Meteo geocoding error ${response.status}`);
+  // location — город, страна или любая строка, которую понимает WeatherAPI. null — место не найдено.
+  async getCurrentWeather({ location }) {
+    const params = new URLSearchParams({ key: WEATHER_API_KEY, q: location, lang: "ru" });
+    const response = await fetch(`${CURRENT_WEATHER_URL}?${params}`);
+    const data = await response.json().catch(() => null);
 
-    const data = await response.json();
-    const city = data.results?.[0];
+    if (!response.ok) {
+      if (data?.error?.code === LOCATION_NOT_FOUND_CODE) return null;
+      throw new Error(`WeatherAPI error ${response.status}: ${data?.error?.message ?? "no body"}`);
+    }
 
-    if (!city) return null;
-
-    return {
-      name: city.name,
-      country: city.country,
-      latitude: city.latitude,
-      longitude: city.longitude,
-    };
-  },
-
-  async getCurrentWeather({ latitude, longitude }) {
-    const params = new URLSearchParams({
-      latitude: String(latitude),
-      longitude: String(longitude),
-      current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code",
-      wind_speed_unit: "ms",
-      timezone: "auto",
-    });
-    const response = await fetch(`${FORECAST_URL}?${params}`);
-    if (!response.ok) throw new Error(`Open-Meteo forecast error ${response.status}`);
-
-    const data = await response.json();
-    const current = data.current;
+    const { location: place, current } = data;
 
     return {
-      temperature: current.temperature_2m,
-      feelsLike: current.apparent_temperature,
-      humidity: current.relative_humidity_2m,
-      windSpeed: current.wind_speed_10m,
-      condition: CONDITION_BY_WMO_CODE[current.weather_code] ?? "unknown",
+      place: {
+        name: place.name,
+        country: place.country,
+      },
+      weather: {
+        temperature: current.temp_c,
+        feelsLike: current.feelslike_c,
+        humidity: current.humidity,
+        windSpeed: current.wind_kph / 3.6,
+        condition: CONDITION_BY_CODE[current.condition.code] ?? "unknown",
+        description: current.condition.text,
+      },
     };
   },
 };

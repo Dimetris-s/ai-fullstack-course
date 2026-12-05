@@ -9,25 +9,14 @@ export const telegramApiClient = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    return response.json();
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(`Telegram ${method} error ${response.status}: ${data?.description ?? "no body"}`);
+
+    return data;
   },
 
-  async sendMessage({ chatId, text, keyboard, removeKeyboard }) {
-    const body = { chat_id: chatId, text, parse_mode: "HTML" };
-
-    if (keyboard) {
-      body.reply_markup = {
-        keyboard: keyboard.map((row) =>
-          row.map((button) => ({ text: button.text, request_location: button.requestLocation })),
-        ),
-        resize_keyboard: true,
-        one_time_keyboard: true,
-      };
-    } else if (removeKeyboard) {
-      body.reply_markup = { remove_keyboard: true };
-    }
-
-    await this.call("sendMessage", body);
+  async sendMessage({ chatId, text }) {
+    await this.call("sendMessage", { chat_id: chatId, text, parse_mode: "HTML" });
   },
 
   async sendPhoto({ chatId, photoUrl, caption }) {

@@ -8,14 +8,15 @@ Telegram-бот на Node.js и Hono с трёхслойной архитект�
 | Команда | Что делает | API |
 |---|---|---|
 | `/start` | Приветствие и список команд | — |
-| `/convert 100 USD EUR` | Конвертация валюты по курсу ЕЦБ | [Frankfurter](https://frankfurter.dev) |
-| `/weather Berlin` | Текущая погода в городе | [Open-Meteo](https://open-meteo.com) |
-| `/weather` | Кнопка «отправить геолокацию» (только мобильный Telegram) | Open-Meteo |
-| `/joke`, `/joke programming` | Случайная шутка, можно указать категорию | [JokeAPI](https://v2.jokeapi.dev) |
+| `/convert 100 EUR USD` | Конвертация суммы из одной валюты в другую по курсу ЕЦБ | [Frankfurter](https://frankfurter.dev) |
+| `/weather Минск` | Текущая погода в городе | [WeatherAPI.com](https://www.weatherapi.com) |
+| `/joke`, `/joke programming` ⭐ | Случайная шутка, можно указать категорию | [JokeAPI](https://v2.jokeapi.dev) |
 | `/dog` ⭐ | Случайное фото собаки | [Dog CEO](https://dog.ceo/dog-api/) |
 
-Все API бесплатные и без ключей.
+Все API бесплатные. Ключ нужен только для WeatherAPI.com (бесплатный, выдаётся при регистрации).
 
+- `/weather` и `/convert` проверяют формат команды. Если не хватает аргументов, сумма не число или город/валюта не найдены, бот объясняет ошибку и показывает правильный формат.
+- ⭐ `/joke` и `/dog` — дополнительные команды на API без ключа. Они нужны, чтобы разрядить общение с ботом: клиент, который ждёт ответа менеджера, может получить шутку или фото собаки.
 - `/joke` поддерживает оба формата JokeAPI: `single` (одна строка) и `twopart` (вопрос + ответ, ответ спрятан под спойлер).
 - Неверная категория (`/joke abracadabra`) → бот отвечает списком доступных категорий.
 - Если внешний API не ответил (сеть, статус не 2xx) → бот пишет «Сервис сейчас не отвечает…» и продолжает работать.
@@ -30,7 +31,7 @@ Telegram-бот на Node.js и Hono с трёхслойной архитект�
 
 ```bash
 npm install
-cp token.example.mjs token.mjs   # вставить токен от @BotFather
+cp token.example.mjs token.mjs   # вставить токен от @BotFather и ключ WeatherAPI.com
 cp .env.example .env             # WEBHOOK_SECRET — любая строка, PUBLIC_URL — адрес тоннеля
 npm run tunnel                   # в отдельном терминале, адрес вписать в PUBLIC_URL
 npm start
@@ -41,14 +42,14 @@ npm start
 ## Архитектура
 
 ```
-presentation/   Hono webhook, роутер команд, тексты для Telegram
-application/    use cases — возвращают данные, а не текст
-adapters/       клиенты внешних API: Telegram, Open-Meteo, Frankfurter, JokeAPI, Dog CEO
+presentation/   Hono webhook, роутер команд
+application/    use cases — сами отправляют ответ в Telegram; тексты для Telegram
+adapters/       клиенты внешних API: Telegram, WeatherAPI.com, Frankfurter, JokeAPI, Dog CEO
 ```
 
-Отличие от образца из урока: use cases не отправляют сообщения сами, а возвращают данные
-(`{ setup, delivery }`, `{ imageUrl }`), а текст и отправку делает presentation.
-Так use cases не зависят от Telegram и их сможет вызвать будущий дашборд менеджеров.
+Presentation — только роутер: разбирает команду и вызывает use case. Отправка сообщений — часть сценария,
+поэтому её делает use case: одна команда может привести к сообщениям нескольким пользователям (рассылка,
+уведомление менеджера). Для будущего дашборда менеджеров будут свои use cases, а общая логика вынесется отдельно.
 
 C4-диаграммы (PlantUML + SVG) — в [`docs/c4`](docs/c4):
 [контекст](docs/c4/01-context.svg), [контейнеры](docs/c4/02-container.svg),

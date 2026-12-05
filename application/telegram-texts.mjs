@@ -1,13 +1,13 @@
-const CONDITION_TEXT = {
-  clear: "☀️ Ясно",
-  partlyCloudy: "🌤 Переменная облачность",
-  cloudy: "☁️ Пасмурно",
-  fog: "🌫 Туман",
-  drizzle: "🌦 Морось",
-  rain: "🌧 Дождь",
-  snow: "🌨 Снег",
-  thunderstorm: "⛈ Гроза",
-  unknown: "🌡 Нет описания",
+const CONDITION_EMOJI = {
+  clear: "☀️",
+  partlyCloudy: "🌤",
+  cloudy: "☁️",
+  fog: "🌫",
+  drizzle: "🌦",
+  rain: "🌧",
+  snow: "🌨",
+  thunderstorm: "⛈",
+  unknown: "🌡",
 };
 
 const escapeHtml = (text) =>
@@ -17,8 +17,6 @@ const formatNumber = (value) =>
   new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 4 }).format(value);
 
 export const telegramTexts = {
-  locationButton: "📍 Отправить геолокацию",
-
   commandList(commands) {
     return commands.map(({ command, description }) => `/${command} — ${description}`).join("\n");
   },
@@ -32,35 +30,46 @@ export const telegramTexts = {
     return `🤔 Не понял команду. Вот что я умею:\n\n${this.commandList(commands)}`;
   },
 
-  askLocation() {
-    return "Напиши город, например <code>/weather Berlin</code>, или нажми кнопку ниже, чтобы отправить геолокацию.";
+  weatherUsage() {
+    return "Формат: <code>/weather город</code>, например <code>/weather Минск</code> или <code>/weather New York</code>.";
   },
 
-  cityNotFound({ city }) {
-    return `😕 Не нашёл город «${escapeHtml(city)}». Попробуй написать иначе, например <code>/weather Kyiv</code>.`;
+  weatherMissingLocation() {
+    return `😕 Не указан город.\n${this.weatherUsage()}`;
+  },
+
+  locationNotFound({ location }) {
+    return `😕 Не понял, что за место «${escapeHtml(location)}». Проверь название.\n${this.weatherUsage()}`;
   },
 
   weather({ place, weather }) {
-    const title = place ? `${escapeHtml(place.name)}, ${escapeHtml(place.country)}` : "По твоей геолокации";
     return [
-      `<b>${title}</b>`,
-      CONDITION_TEXT[weather.condition],
+      `<b>${escapeHtml(place.name)}, ${escapeHtml(place.country)}</b>`,
+      `${CONDITION_EMOJI[weather.condition]} ${escapeHtml(weather.description)}`,
       `🌡 ${Math.round(weather.temperature)}°C, ощущается как ${Math.round(weather.feelsLike)}°C`,
       `💧 Влажность ${weather.humidity}%`,
-      `💨 Ветер ${formatNumber(weather.windSpeed)} м/с`,
+      `💨 Ветер ${formatNumber(Math.round(weather.windSpeed * 10) / 10)} м/с`,
     ].join("\n");
   },
 
   convertUsage() {
-    return "Формат: <code>/convert 100 USD EUR</code>";
+    return "Формат: <code>/convert сумма из_валюты в_валюту</code>, например <code>/convert 100 EUR USD</code>.";
+  },
+
+  convertWrongArgs() {
+    return `😕 Нужно три значения: сумма и две валюты.\n${this.convertUsage()}`;
   },
 
   invalidAmount() {
-    return `Сумма должна быть положительным числом.\n${this.convertUsage()}`;
+    return `😕 Сумма должна быть положительным числом, например <code>100</code> или <code>12.5</code>.\n${this.convertUsage()}`;
   },
 
-  unknownCurrency({ currencies }) {
-    return `😕 Не знаю такую валюту. Доступны:\n<code>${currencies.join(" ")}</code>`;
+  unknownCurrency({ unknown, currencies }) {
+    return [
+      `😕 Не знаю валюту: <code>${escapeHtml(unknown.join(" "))}</code>.`,
+      `Доступны: <code>${currencies.join(" ")}</code>`,
+      this.convertUsage(),
+    ].join("\n");
   },
 
   conversion({ amount, from, to, result, rate, date }) {
