@@ -1,0 +1,32 @@
+@startuml 03-joke-success
+title /joke — успех (AC-1…AC-5)
+
+actor "Пользователь" as user
+participant "Telegram" as telegram
+box "Bot Backend" #F8F9FA
+  participant "telegramMessageRouter\n(presentation)" as router
+  participant "showJokeUseCase\n(application)" as useCase
+  participant "jokePresenter\n(presentation)" as presenter
+  participant "jokeApiClient\n(adapters)" as jokeClient
+  participant "telegramApiClient\n(adapters)" as tgClient
+end box
+participant "JokeAPI" as jokeApi
+
+user -> telegram : /joke programming
+telegram -> router : POST /telegram/webhook → route(message)
+router -> useCase : execute({ chatId, category: "programming" })
+note right of router : без категории category = undefined,\nuse case подставит "Any"
+useCase -> jokeClient : getRandomJoke({ category: "programming" })
+jokeClient -> jokeApi : GET /joke/programming?safe-mode
+jokeApi --> jokeClient : 200 { error: false, type, joke | setup + delivery }
+alt type = single
+  jokeClient --> useCase : { text }
+else type = twopart
+  jokeClient --> useCase : { setup, delivery }
+end
+useCase -> presenter : joke(joke)
+presenter --> useCase : "😄 <текст>" или "😄 <завязка>\\n\\n<развязка>"
+useCase -> tgClient : sendMessage({ chatId, text })
+tgClient -> telegram : sendMessage
+telegram --> user : шутка
+@enduml

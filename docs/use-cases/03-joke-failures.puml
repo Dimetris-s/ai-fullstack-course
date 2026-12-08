@@ -1,0 +1,52 @@
+@startuml 03-joke-failures
+title /joke — ошибки запроса и отказ JokeAPI (AC-6…AC-8)
+
+actor "Пользователь" as user
+participant "Telegram" as telegram
+box "Bot Backend" #F8F9FA
+  participant "telegramMessageRouter\n(presentation)" as router
+  participant "showJokeUseCase\n(application)" as useCase
+  participant "jokePresenter\n(presentation)" as presenter
+  participant "jokeApiClient\n(adapters)" as jokeClient
+  participant "telegramApiClient\n(adapters)" as tgClient
+end box
+participant "JokeAPI" as jokeApi
+
+alt лишние слова: /joke programming please (AC-7)
+  user -> telegram : /joke programming please
+  telegram -> router : route(message)
+  router -> useCase : execute({ chatId, category: "programming please" })
+  useCase -> useCase : в category есть пробел (FR-2.1: одно слово)
+  useCase -> presenter : badRequest()
+  presenter --> useCase : "🤔 Не понял запрос." + подсказка формата
+  useCase -> tgClient : sendMessage({ chatId, text })
+  note over jokeClient : JokeAPI не вызывается
+
+else нет шуток в категории: /joke foo, /joke dark (AC-6)
+  user -> telegram : /joke foo
+  telegram -> router : route(message)
+  router -> useCase : execute({ chatId, category: "foo" })
+  useCase -> jokeClient : getRandomJoke({ category: "foo" })
+  jokeClient -> jokeApi : GET /joke/foo?safe-mode
+  jokeApi --> jokeClient : 400 { error: true, code: 106 }
+  jokeClient --> useCase : null
+  useCase -> presenter : categoryNotFound({ category: "foo" })
+  presenter --> useCase : "❌ Не нашёл шуток в категории «foo»." + подсказка формата
+  useCase -> tgClient : sendMessage({ chatId, text })
+
+else JokeAPI недоступен или ответил не так, как ожидали (AC-8)
+  user -> telegram : /joke
+  telegram -> router : route(message)
+  router -> useCase : execute({ chatId, category: undefined })
+  useCase -> jokeClient : getRandomJoke({ category: "Any" })
+  jokeClient -> jokeApi : GET /joke/Any?safe-mode
+  jokeApi --> jokeClient : сеть недоступна / не 2xx / error: true (не 106) / неизвестный type
+  jokeClient --> useCase : throw Error
+  useCase -> presenter : serviceUnavailable()
+  presenter --> useCase : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+  useCase -> tgClient : sendMessage({ chatId, text })
+end
+
+tgClient -> telegram : sendMessage
+telegram --> user : сообщение об ошибке
+@enduml

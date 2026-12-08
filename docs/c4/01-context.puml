@@ -1,27 +1,25 @@
 @startuml 01-context
 !include <C4/C4_Context>
 
-title System Context — CRM Telegram Bot (week 1)
+title System Context — CRM Telegram Bot (week 2)
 
 Person(user, "Пользователь Telegram", "Пишет боту команды: /start, /convert, /weather, /joke, /dog")
 
 System(bot, "CRM Bot Backend", "Отвечает на команды бота: курсы валют, погода, шутки, фото собак")
 
-System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставляет сообщения через webhook, принимает ответы")
-System_Ext(cloudflare, "Cloudflare Quick Tunnel", "<random>.trycloudflare.com: публичный HTTPS-адрес для локального сервера")
-System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com: текущая погода по городу, ключ в .env")
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставляет сообщения через webhook, принимает ответы и фото")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com: текущая погода по городу, нужен ключ")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev: курсы валют ЕЦБ, без ключа")
-System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev: случайные шутки по категориям")
-System_Ext(dogApi, "Dog CEO", "dog.ceo: случайные фото собак")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev: безопасные шутки по категориям, без ключа")
+System_Ext(dogApi, "Dog CEO", "dog.ceo/api: случайные фото собак, без ключа")
 
 Rel(user, telegram, "Команды", "Telegram app")
-Rel(telegram, cloudflare, "Update", "HTTPS POST /telegram/webhook")
-Rel(cloudflare, bot, "Проксирует запрос", "Tunnel")
+Rel(telegram, bot, "Update", "HTTPS POST /telegram/webhook")
 Rel(bot, telegram, "sendMessage, sendPhoto, setWebhook, setMyCommands", "HTTPS/JSON")
 Rel(bot, weatherApi, "Текущая погода", "HTTPS/JSON")
 Rel(bot, frankfurter, "Курсы и список валют", "HTTPS/JSON")
-Rel(bot, jokeApi, "Шутка и список категорий", "HTTPS/JSON")
-Rel(bot, dogApi, "Ссылка на фото", "HTTPS/JSON")
+Rel(bot, jokeApi, "Случайная шутка", "HTTPS/JSON")
+Rel(bot, dogApi, "Адрес случайного фото", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

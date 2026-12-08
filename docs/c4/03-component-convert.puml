@@ -1,0 +1,40 @@
+@startuml 03-component-convert
+!include <C4/C4_Component>
+
+AddRelTag("exception", $lineColor="#d9480f", $textColor="#d9480f", $lineStyle=DashedLine(), $legendText="временное исключение application → presentation")
+
+title Component — /convert (convertCurrencyUseCase)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+
+Container_Boundary(backend, "Bot Backend (Node.js)") {
+  Boundary(presentation, "presentation") {
+    Component(webhookServer, "telegramWebhookServer", "Hono app", "POST /telegram/webhook")
+    Component(router, "telegramMessageRouter", "switch по команде", "Разбирает сумму (число или NaN) и две валюты")
+    Component(presenter, "convertPresenter", "строки", "conversion(...), wrongArgs(), invalidAmount(), unknownCurrency(...)")
+    Component(format, "telegramFormat", "строки", "escapeHtml, formatNumber")
+  }
+
+  Boundary(application, "application") {
+    Component(useCase, "convertCurrencyUseCase", "use case", "Проверяет контракт: все параметры есть, сумма > 0, валюты существуют; конвертация")
+  }
+
+  Boundary(adapters, "adapters") {
+    Component(tgClient, "telegramApiClient", "fetch", "sendMessage")
+    Component(frankfurterClient, "frankfurterApiClient", "fetch", "getCurrencies, convert")
+  }
+}
+
+Rel(telegram, webhookServer, "POST /telegram/webhook", "HTTPS")
+Rel(webhookServer, router, "route(message)")
+Rel(router, useCase, "execute({ chatId, amount, from, to })")
+Rel(useCase, frankfurterClient, "getCurrencies, convert")
+Rel(useCase, presenter, "текст ответа", $tags="exception")
+Rel(presenter, format, "escapeHtml, formatNumber")
+Rel(useCase, tgClient, "sendMessage")
+Rel(frankfurterClient, frankfurter, "GET /v1/currencies, /v1/latest", "HTTPS/JSON")
+Rel(tgClient, telegram, "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

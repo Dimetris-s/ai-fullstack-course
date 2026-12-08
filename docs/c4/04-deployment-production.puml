@@ -1,0 +1,43 @@
+@startuml 04-deployment-production
+!include <C4/C4_Deployment>
+
+title Deployment — production (Render)
+
+Deployment_Node(userDevice, "Устройство пользователя", "iOS / Android / Desktop") {
+  Container(tgApp, "Telegram Client", "Telegram app", "Чат с ботом")
+}
+
+Deployment_Node(telegramCloud, "Telegram Cloud", "Telegram") {
+  Container_Ext(botApi, "Telegram Bot API", "HTTPS", "api.telegram.org")
+}
+
+Deployment_Node(github, "GitHub", "git") {
+  Container_Ext(repo, "Репозиторий", "ветка week2", "Код и render.yaml; секретов нет. Изменения только в docs/** и *.md не запускают деплой")
+}
+
+Deployment_Node(publicApis, "Публичные API", "Интернет") {
+  Container_Ext(weatherApi, "WeatherAPI.com", "HTTPS", "api.weatherapi.com")
+  Container_Ext(frankfurter, "Frankfurter", "HTTPS", "api.frankfurter.dev")
+  Container_Ext(jokeApi, "JokeAPI", "HTTPS", "v2.jokeapi.dev")
+  Container_Ext(dogApi, "Dog CEO", "HTTPS", "dog.ceo/api")
+}
+
+Deployment_Node(render, "Render", "Web Service, plan free, render.yaml") {
+  Container_Ext(renderEdge, "Публичный HTTPS-адрес", "Render", "https://<service>.onrender.com, health check GET /health")
+  Deployment_Node(nodeRuntime, "Node.js 24", "node --env-file=/etc/secrets/.env src/index.mjs") {
+    Container(backend, "Bot Backend", "Node.js, Hono", "Слушает PORT от Render; секреты из Secret File /etc/secrets/.env")
+  }
+}
+
+Rel(tgApp, botApi, "Сообщения", "MTProto")
+Rel(botApi, renderEdge, "Update", "HTTPS POST /telegram/webhook")
+Rel(renderEdge, backend, "Проксирует", "HTTP :PORT")
+Rel(repo, render, "push → npm ci → деплой", "Blueprint")
+Rel(backend, botApi, "Ответы, фото, setWebhook на PUBLIC_URL", "HTTPS/JSON")
+Rel(backend, weatherApi, "", "HTTPS")
+Rel(backend, frankfurter, "", "HTTPS")
+Rel(backend, jokeApi, "", "HTTPS")
+Rel(backend, dogApi, "", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

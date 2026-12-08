@@ -1,0 +1,40 @@
+@startuml 03-component-weather
+!include <C4/C4_Component>
+
+AddRelTag("exception", $lineColor="#d9480f", $textColor="#d9480f", $lineStyle=DashedLine(), $legendText="временное исключение application → presentation")
+
+title Component — /weather (showWeatherUseCase)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
+
+Container_Boundary(backend, "Bot Backend (Node.js)") {
+  Boundary(presentation, "presentation") {
+    Component(webhookServer, "telegramWebhookServer", "Hono app", "POST /telegram/webhook")
+    Component(router, "telegramMessageRouter", "switch по команде", "Склеивает слова после команды в city")
+    Component(presenter, "weatherPresenter", "строки", "weather(result), missingLocation(), locationNotFound({ location })")
+    Component(format, "telegramFormat", "строки", "escapeHtml, formatNumber")
+  }
+
+  Boundary(application, "application") {
+    Component(useCase, "showWeatherUseCase", "use case", "Проверяет, что город указан; погода по городу")
+  }
+
+  Boundary(adapters, "adapters") {
+    Component(tgClient, "telegramApiClient", "fetch", "sendMessage")
+    Component(weatherClient, "weatherApiClient", "fetch", "getCurrentWeather({ location }) → данные или null")
+  }
+}
+
+Rel(telegram, webhookServer, "POST /telegram/webhook", "HTTPS")
+Rel(webhookServer, router, "route(message)")
+Rel(router, useCase, "execute({ chatId, city })")
+Rel(useCase, weatherClient, "getCurrentWeather({ location })")
+Rel(useCase, presenter, "текст ответа", $tags="exception")
+Rel(presenter, format, "escapeHtml, formatNumber")
+Rel(useCase, tgClient, "sendMessage")
+Rel(weatherClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
+Rel(tgClient, telegram, "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

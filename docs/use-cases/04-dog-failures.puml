@@ -1,0 +1,42 @@
+@startuml 04-dog-failures
+title /dog — отказ Dog CEO или Telegram (AC-5, AC-6)
+
+actor "Пользователь" as user
+participant "Telegram" as telegram
+box "Bot Backend" #F8F9FA
+  participant "telegramMessageRouter\n(presentation)" as router
+  participant "showDogUseCase\n(application)" as useCase
+  participant "dogPresenter\n(presentation)" as presenter
+  participant "dogApiClient\n(adapters)" as dogClient
+  participant "telegramApiClient\n(adapters)" as tgClient
+end box
+participant "Dog CEO" as dogApi
+
+user -> telegram : /dog
+telegram -> router : route(message)
+router -> useCase : execute({ chatId })
+useCase -> dogClient : getRandomImage()
+dogClient -> dogApi : GET /breeds/image/random
+
+alt Dog CEO недоступен или ответил не так, как ожидали (AC-5)
+  dogApi --> dogClient : сеть недоступна / не 2xx / status ≠ "success" / message не строка
+  dogClient --> useCase : throw Error
+  useCase -> presenter : serviceUnavailable()
+  presenter --> useCase : "⚠️ Сервис с фото собак сейчас недоступен, попробуй позже."
+  useCase -> tgClient : sendMessage({ chatId, text })
+
+else Telegram не смог отправить картинку (AC-6)
+  dogApi --> dogClient : 200 { status: "success", message: "<url>" }
+  dogClient --> useCase : { imageUrl }
+  useCase -> tgClient : sendPhoto({ chatId, photoUrl: imageUrl })
+  tgClient -> telegram : sendPhoto
+  telegram --> tgClient : 400 (не удалось получить картинку по url)
+  tgClient --> useCase : throw Error
+  useCase -> presenter : photoSendFailed()
+  presenter --> useCase : "⚠️ Не получилось отправить фото, попробуй ещё раз."
+  useCase -> tgClient : sendMessage({ chatId, text })
+end
+
+tgClient -> telegram : sendMessage
+telegram --> user : сообщение об ошибке
+@enduml

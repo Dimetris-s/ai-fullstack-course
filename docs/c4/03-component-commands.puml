@@ -1,0 +1,41 @@
+@startuml 03-component-commands
+!include <C4/C4_Component>
+
+AddRelTag("exception", $lineColor="#d9480f", $textColor="#d9480f", $lineStyle=DashedLine(), $legendText="временное исключение application → presentation")
+
+title Component — /start и ответ по умолчанию (showCommandsUseCase)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(backend, "Bot Backend (Node.js)") {
+  Component(entry, "index.mjs", "@hono/node-server", "serve() на PORT, затем setWebhook и setMyCommands")
+
+  Boundary(presentation, "presentation") {
+    Component(webhookServer, "telegramWebhookServer", "Hono app", "POST /telegram/webhook: проверяет секрет, передаёт message в роутер. GET /health")
+    Component(router, "telegramMessageRouter", "switch по команде", "/start → firstName; любое другое сообщение → isUnknownCommand: true")
+    Component(presenter, "commandsPresenter", "строки", "greeting({ firstName }), unknownCommand()")
+    Component(format, "telegramFormat", "строки", "escapeHtml, formatNumber")
+  }
+
+  Boundary(application, "application") {
+    Component(useCase, "showCommandsUseCase", "use case", "Приветствие или ответ по умолчанию; список команд для меню бота")
+  }
+
+  Boundary(adapters, "adapters") {
+    Component(tgClient, "telegramApiClient", "fetch", "sendMessage, setWebhook, setMyCommands")
+  }
+}
+
+Rel(telegram, webhookServer, "POST /telegram/webhook", "HTTPS")
+Rel(entry, webhookServer, "app.fetch")
+Rel(entry, tgClient, "setWebhook, setMyCommands")
+Rel(entry, useCase, "commands для setMyCommands")
+Rel(webhookServer, router, "route(message)")
+Rel(router, useCase, "execute({ chatId, firstName, isUnknownCommand })")
+Rel(useCase, presenter, "greeting / unknownCommand", $tags="exception")
+Rel(presenter, format, "escapeHtml")
+Rel(useCase, tgClient, "sendMessage")
+Rel(tgClient, telegram, "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

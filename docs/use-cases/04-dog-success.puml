@@ -1,0 +1,26 @@
+@startuml 04-dog-success
+title /dog — успех (AC-1…AC-4)
+
+actor "Пользователь" as user
+participant "Telegram" as telegram
+box "Bot Backend" #F8F9FA
+  participant "telegramMessageRouter\n(presentation)" as router
+  participant "showDogUseCase\n(application)" as useCase
+  participant "dogApiClient\n(adapters)" as dogClient
+  participant "telegramApiClient\n(adapters)" as tgClient
+end box
+participant "Dog CEO" as dogApi
+
+user -> telegram : /dog (слова после команды игнорируются)
+telegram -> router : POST /telegram/webhook → route(message)
+router -> useCase : execute({ chatId })
+useCase -> dogClient : getRandomImage()
+dogClient -> dogApi : GET /breeds/image/random
+dogApi --> dogClient : 200 { status: "success", message: "<url картинки>" }
+dogClient --> useCase : { imageUrl }
+useCase -> tgClient : sendPhoto({ chatId, photoUrl: imageUrl })
+note right of useCase : без подписи (FR-2.2)
+tgClient -> telegram : sendPhoto
+telegram -> telegram : скачивает картинку по url
+telegram --> user : фото собаки
+@enduml

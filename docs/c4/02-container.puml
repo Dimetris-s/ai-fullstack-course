@@ -1,28 +1,23 @@
 @startuml 02-container
 !include <C4/C4_Container>
 
-title Container — CRM Telegram Bot (week 1)
+title Container — CRM Telegram Bot (week 2)
 
 Person(user, "Пользователь Telegram", "Пишет боту команды")
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
-System_Ext(cfEdge, "Cloudflare Edge", "<random>.trycloudflare.com")
 System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(jokeApi, "JokeAPI", "Шутки")
 System_Ext(dogApi, "Dog CEO", "Фото собак")
 
 System_Boundary(crm, "CRM Bot Backend") {
-  Container(tunnel, "Tunnel Client", "cloudflared (npm run tunnel)", "Держит исходящее соединение с Cloudflare и пробрасывает запросы на localhost:3002")
-  Container(backend, "Bot Backend", "Node.js, Hono, @hono/node-server (npm start)", "HTTP-сервер на :3002: webhook, роутинг команд, use cases, адаптеры внешних API")
+  Container(backend, "Bot Backend", "Node.js, Hono, @hono/node-server", "HTTP-сервер: POST /telegram/webhook, GET /health; роутинг команд, use cases, presenter'ы, адаптеры внешних API. Настройки из переменных окружения")
 }
 
 Rel(user, telegram, "Команды", "Telegram app")
-Rel(telegram, cfEdge, "Update", "HTTPS POST /telegram/webhook")
-Rel(tunnel, cfEdge, "Открывает тоннель", "QUIC, исходящее")
-Rel(cfEdge, tunnel, "Входящий запрос", "Tunnel")
-Rel(tunnel, backend, "Проксирует запрос", "HTTP localhost:3002")
-Rel(backend, telegram, "Ответы", "HTTPS/JSON")
+Rel(telegram, backend, "Update", "HTTPS POST /telegram/webhook")
+Rel(backend, telegram, "Ответы и фото", "HTTPS/JSON")
 Rel(backend, weatherApi, "Погода", "HTTPS/JSON")
 Rel(backend, frankfurter, "Курсы", "HTTPS/JSON")
 Rel(backend, jokeApi, "Шутки", "HTTPS/JSON")

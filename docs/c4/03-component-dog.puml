@@ -1,0 +1,38 @@
+@startuml 03-component-dog
+!include <C4/C4_Component>
+
+AddRelTag("exception", $lineColor="#d9480f", $textColor="#d9480f", $lineStyle=DashedLine(), $legendText="временное исключение application → presentation")
+
+title Component — /dog (showDogUseCase)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(dogApi, "Dog CEO", "dog.ceo/api")
+
+Container_Boundary(backend, "Bot Backend (Node.js)") {
+  Boundary(presentation, "presentation") {
+    Component(webhookServer, "telegramWebhookServer", "Hono app", "POST /telegram/webhook")
+    Component(router, "telegramMessageRouter", "switch по команде", "Слова после /dog игнорирует")
+    Component(presenter, "dogPresenter", "строки", "serviceUnavailable(), photoSendFailed()")
+  }
+
+  Boundary(application, "application") {
+    Component(useCase, "showDogUseCase", "use case", "Фото без подписи; ошибка Dog CEO → «сервис недоступен»; ошибка sendPhoto → «не получилось отправить фото»")
+  }
+
+  Boundary(adapters, "adapters") {
+    Component(tgClient, "telegramApiClient", "fetch", "sendPhoto, sendMessage")
+    Component(dogClient, "dogApiClient", "fetch", "getRandomImage() → { imageUrl }; status ≠ success → throw")
+  }
+}
+
+Rel(telegram, webhookServer, "POST /telegram/webhook", "HTTPS")
+Rel(webhookServer, router, "route(message)")
+Rel(router, useCase, "execute({ chatId })")
+Rel(useCase, dogClient, "getRandomImage()")
+Rel(useCase, presenter, "текст ошибки", $tags="exception")
+Rel(useCase, tgClient, "sendPhoto, sendMessage")
+Rel(dogClient, dogApi, "GET /breeds/image/random", "HTTPS/JSON")
+Rel(tgClient, telegram, "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

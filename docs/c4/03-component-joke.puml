@@ -1,0 +1,40 @@
+@startuml 03-component-joke
+!include <C4/C4_Component>
+
+AddRelTag("exception", $lineColor="#d9480f", $textColor="#d9480f", $lineStyle=DashedLine(), $legendText="временное исключение application → presentation")
+
+title Component — /joke (showJokeUseCase)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev")
+
+Container_Boundary(backend, "Bot Backend (Node.js)") {
+  Boundary(presentation, "presentation") {
+    Component(webhookServer, "telegramWebhookServer", "Hono app", "POST /telegram/webhook")
+    Component(router, "telegramMessageRouter", "switch по команде", "Склеивает слова после команды в category (как city в /weather), без слов — undefined")
+    Component(presenter, "jokePresenter", "строки", "joke(joke), badRequest(), categoryNotFound({ category }), serviceUnavailable()")
+    Component(format, "telegramFormat", "строки", "escapeHtml")
+  }
+
+  Boundary(application, "application") {
+    Component(useCase, "showJokeUseCase", "use case", "в category пробел → «не понял запрос»; без категории — Any; null → «не нашёл шуток»; ошибка адаптера → «сервис недоступен»")
+  }
+
+  Boundary(adapters, "adapters") {
+    Component(tgClient, "telegramApiClient", "fetch", "sendMessage")
+    Component(jokeClient, "jokeApiClient", "fetch", "getRandomJoke({ category }) → { text } | { setup, delivery } | null (код 106); иначе throw")
+  }
+}
+
+Rel(telegram, webhookServer, "POST /telegram/webhook", "HTTPS")
+Rel(webhookServer, router, "route(message)")
+Rel(router, useCase, "execute({ chatId, category })")
+Rel(useCase, jokeClient, "getRandomJoke({ category })")
+Rel(useCase, presenter, "текст ответа", $tags="exception")
+Rel(presenter, format, "escapeHtml")
+Rel(useCase, tgClient, "sendMessage")
+Rel(jokeClient, jokeApi, "GET /joke/<категория>?safe-mode", "HTTPS/JSON")
+Rel(tgClient, telegram, "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml
