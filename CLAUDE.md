@@ -29,7 +29,7 @@ src/adapters/frankfurter-api-client.mjs          — Frankfurter (курсы Е�
 src/adapters/joke-api-client.mjs                 — JokeAPI, без ключа
 src/adapters/dog-api-client.mjs                  — Dog CEO, без ключа
 
-render.yaml                                      — Render Blueprint: web-сервис, env, docs/ и *.md не триггерят деплой
+render.yaml                                      — Render Blueprint: web-сервис, env из Secret File /etc/secrets/.env, docs/ и *.md не триггерят деплой
 docs/c4/                                         — C4-диаграммы (PlantUML + SVG), пересобрать: plantuml -tsvg docs/c4/*.puml
 ```
 
