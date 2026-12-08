@@ -9,27 +9,27 @@
 ## Структура
 
 ```
-index.mjs                                    — точка входа: serve() + setWebhook + setMyCommands
-config.mjs                                   — объект config: все переменные окружения из process.env
-.env                                         — TELEGRAM_TOKEN, WEATHER_API_KEY, WEBHOOK_SECRET, PUBLIC_URL, PORT (в git не попадает, шаблон — .env.example)
+src/index.mjs                                    — точка входа: serve() + setWebhook + setMyCommands
+src/config.mjs                                   — объект config: все переменные окружения из process.env
+.env                                             — TELEGRAM_TOKEN, WEATHER_API_KEY, WEBHOOK_SECRET, PUBLIC_URL, PORT (в git не попадает, шаблон — .env.example)
 
-presentation/telegram-webhook-server.mjs     — Hono-приложение, POST /telegram/webhook, проверка секрета
-presentation/telegram-message-router.mjs     — разбор команд и вызов use cases
+src/presentation/telegram-webhook-server.mjs     — Hono-приложение, POST /telegram/webhook, проверка секрета
+src/presentation/telegram-message-router.mjs     — разбор команд и вызов use cases
 
-application/telegram-texts.mjs               — все тексты ответов и форматирование для Telegram
-application/show-commands-use-case.mjs       — приветствие / неизвестная команда + список команд бота
-application/show-weather-use-case.mjs        — погода по городу
-application/convert-currency-use-case.mjs    — конвертация валют: /convert <сумма> <из> <в>
-application/show-joke-use-case.mjs           — шутка по категории
-application/show-dog-use-case.mjs            — случайное фото собаки
+src/application/telegram-texts.mjs               — все тексты ответов и форматирование для Telegram
+src/application/show-commands-use-case.mjs       — приветствие / неизвестная команда + список команд бота
+src/application/show-weather-use-case.mjs        — погода по городу
+src/application/convert-currency-use-case.mjs    — конвертация валют: /convert <сумма> <из> <в>
+src/application/show-joke-use-case.mjs           — шутка по категории
+src/application/show-dog-use-case.mjs            — случайное фото собаки
 
-adapters/telegram-api-client.mjs             — Telegram Bot API
-adapters/weather-api-client.mjs              — WeatherAPI.com (текущая погода по городу), ключ в config.weatherApiKey
-adapters/frankfurter-api-client.mjs          — Frankfurter (курсы ЕЦБ), без ключа
-adapters/joke-api-client.mjs                 — JokeAPI, без ключа
-adapters/dog-api-client.mjs                  — Dog CEO, без ключа
+src/adapters/telegram-api-client.mjs             — Telegram Bot API
+src/adapters/weather-api-client.mjs              — WeatherAPI.com (текущая погода по городу), ключ в config.weatherApiKey
+src/adapters/frankfurter-api-client.mjs          — Frankfurter (курсы ЕЦБ), без ключа
+src/adapters/joke-api-client.mjs                 — JokeAPI, без ключа
+src/adapters/dog-api-client.mjs                  — Dog CEO, без ключа
 
-docs/c4/                                     — C4-диаграммы (PlantUML + SVG), пересобрать: plantuml -tsvg docs/c4/*.puml
+docs/c4/                                         — C4-диаграммы (PlantUML + SVG), пересобрать: plantuml -tsvg docs/c4/*.puml
 ```
 
 Запуск:

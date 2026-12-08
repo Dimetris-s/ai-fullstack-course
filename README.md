@@ -53,9 +53,9 @@ npm start
 ## Архитектура
 
 ```
-presentation/   Hono webhook, роутер команд
-application/    use cases — сами отправляют ответ в Telegram; тексты для Telegram
-adapters/       клиенты внешних API: Telegram, WeatherAPI.com, Frankfurter, JokeAPI, Dog CEO
+src/presentation/   Hono webhook, роутер команд
+src/application/    use cases — сами отправляют ответ в Telegram; тексты для Telegram
+src/adapters/       клиенты внешних API: Telegram, WeatherAPI.com, Frankfurter, JokeAPI, Dog CEO
 ```
 
 Presentation — только роутер: разбирает команду и вызывает use case. Отправка сообщений — часть сценария,
