@@ -20,6 +20,7 @@ Deployment_Node(publicApis, "Публичные API", "Интернет") {
   Container_Ext(frankfurter, "Frankfurter", "HTTPS", "api.frankfurter.dev")
   Container_Ext(jokeApi, "JokeAPI", "HTTPS", "v2.jokeapi.dev")
   Container_Ext(dogApi, "Dog CEO", "HTTPS", "dog.ceo/api")
+  Container_Ext(factApi, "Useless Facts", "HTTPS", "uselessfacts.jsph.pl")
 }
 
 Deployment_Node(render, "Render", "Web Service, plan free, render.yaml") {
@@ -38,6 +39,7 @@ Rel(backend, weatherApi, "", "HTTPS")
 Rel(backend, frankfurter, "", "HTTPS")
 Rel(backend, jokeApi, "", "HTTPS")
 Rel(backend, dogApi, "", "HTTPS")
+Rel(backend, factApi, "", "HTTPS")
 
 SHOW_LEGEND()
 @enduml

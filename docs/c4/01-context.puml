@@ -3,15 +3,16 @@
 
 title System Context — CRM Telegram Bot (week 2)
 
-Person(user, "Пользователь Telegram", "Пишет боту команды: /start, /convert, /weather, /joke, /dog")
+Person(user, "Пользователь Telegram", "Пишет боту команды: /start, /convert, /weather, /joke, /dog, /fact")
 
-System(bot, "CRM Bot Backend", "Отвечает на команды бота: курсы валют, погода, шутки, фото собак")
+System(bot, "CRM Bot Backend", "Отвечает на команды бота: курсы валют, погода, шутки, фото собак, факты")
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставляет сообщения через webhook, принимает ответы и фото")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com: текущая погода по городу, нужен ключ")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev: курсы валют ЕЦБ, без ключа")
 System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev: безопасные шутки по категориям, без ключа")
 System_Ext(dogApi, "Dog CEO", "dog.ceo/api: случайные фото собак, без ключа")
+System_Ext(factApi, "Useless Facts", "uselessfacts.jsph.pl/api/v2: случайные факты, без ключа")
 
 Rel(user, telegram, "Команды", "Telegram app")
 Rel(telegram, bot, "Update", "HTTPS POST /telegram/webhook")
@@ -20,6 +21,7 @@ Rel(bot, weatherApi, "Текущая погода", "HTTPS/JSON")
 Rel(bot, frankfurter, "Курсы и список валют", "HTTPS/JSON")
 Rel(bot, jokeApi, "Случайная шутка", "HTTPS/JSON")
 Rel(bot, dogApi, "Адрес случайного фото", "HTTPS/JSON")
+Rel(bot, factApi, "Случайный факт", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

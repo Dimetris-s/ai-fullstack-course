@@ -12,10 +12,11 @@ Telegram-бот на Node.js и Hono с трёхслойной архитект�
 | `/weather Минск` | Текущая погода в городе | [WeatherAPI.com](https://www.weatherapi.com) |
 | `/joke`, `/joke programming` | Случайная безопасная шутка, можно указать категорию | [JokeAPI](https://v2.jokeapi.dev) |
 | `/dog` | Случайное фото собаки картинкой | [Dog CEO](https://dog.ceo/dog-api/) |
+| `/fact` ⭐ | Случайный факт на английском | [Useless Facts](https://uselessfacts.jsph.pl/) |
 | любое другое сообщение | «Рад буду помочь, выбери команду:» и список команд | — |
 
 Ключ нужен только для WeatherAPI.com (бесплатный, выдаётся при регистрации).
-Требования бизнеса к `/joke` и `/dog` — в [`docs/specs`](docs/specs).
+Требования к `/joke`, `/dog` и `/fact` — в [`docs/specs`](docs/specs). ⭐ `/fact` — дополнительная команда, её спецификацию по образцу бизнес-спек написал разработчик.
 
 ## Запуск локально
 
@@ -39,6 +40,7 @@ npm start
 | `PORT` | нет, `3002` | порт HTTP-сервера |
 | `JOKE_API_URL` | нет, `https://v2.jokeapi.dev` | адрес JokeAPI |
 | `DOG_API_URL` | нет, `https://dog.ceo/api` | адрес Dog CEO |
+| `FACT_API_URL` | нет, `https://uselessfacts.jsph.pl/api/v2` | адрес Useless Facts |
 
 Без обязательной переменной приложение падает на старте и пишет, какой не хватает.
 
@@ -55,7 +57,7 @@ Render по [`render.yaml`](render.yaml):
 ```
 src/presentation/   Hono webhook и /health, роутер команд, presenter'ы (тексты ответов)
 src/application/    use cases — проверяют контракт команды и сами отправляют ответ
-src/adapters/       клиенты внешних API: Telegram, WeatherAPI.com, Frankfurter, JokeAPI, Dog CEO
+src/adapters/       клиенты внешних API: Telegram, WeatherAPI.com, Frankfurter, JokeAPI, Dog CEO, Useless Facts
 ```
 
 Правила слоёв, зависимостей и именования — в [`AGENTS.md`](AGENTS.md).
@@ -65,7 +67,7 @@ src/adapters/       клиенты внешних API: Telegram, WeatherAPI.com,
 - C4 (PlantUML + SVG): [контекст](docs/c4/01-context.svg), [контейнеры](docs/c4/02-container.svg),
   компоненты по use case — [/start и ответ по умолчанию](docs/c4/03-component-commands.svg),
   [/weather](docs/c4/03-component-weather.svg), [/convert](docs/c4/03-component-convert.svg),
-  [/joke](docs/c4/03-component-joke.svg), [/dog](docs/c4/03-component-dog.svg),
+  [/joke](docs/c4/03-component-joke.svg), [/dog](docs/c4/03-component-dog.svg), [/fact](docs/c4/03-component-fact.svg),
   [общая ошибка и /health](docs/c4/03-component-errors.svg);
   deployment — [локально](docs/c4/04-deployment-local.svg), [production](docs/c4/04-deployment-production.svg).
 
@@ -77,8 +79,8 @@ src/adapters/       клиенты внешних API: Telegram, WeatherAPI.com,
 
 | Сообщение | Ожидаемый ответ |
 |---|---|
-| `/start` | `👋 Привет, <имя>! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.` ⏎ `Попробуй, например:` ⏎ `/convert 100 USD EUR` ⏎ `/weather Минск` ⏎ `/joke programming` ⏎ `/dog` |
-| `привет` | `Рад буду помочь, выбери команду:` и пять строк: `/start - приветствие`, `/convert <сумма> <из валюты> <в валюту> - конвертация, например /convert 100 USD EUR`, `/weather <город> - погода сейчас, например /weather Минск`, `/joke [категория] - шутка, например /joke programming`, `/dog - случайное фото собаки` |
+| `/start` | `👋 Привет, <имя>! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и интересные факты.` ⏎ `Попробуй, например:` ⏎ `/convert 100 USD EUR` ⏎ `/weather Минск` ⏎ `/joke programming` ⏎ `/dog` ⏎ `/fact` |
+| `привет` | `Рад буду помочь, выбери команду:` и шесть строк: `/start - приветствие`, `/convert <сумма> <из валюты> <в валюту> - конвертация, например /convert 100 USD EUR`, `/weather <город> - погода сейчас, например /weather Минск`, `/joke [категория] - шутка, например /joke programming`, `/dog - случайное фото собаки`, `/fact - случайный факт` |
 | `/unknown` | То же, что на `привет` |
 
 ### `/joke`
@@ -109,6 +111,17 @@ src/adapters/       клиенты внешних API: Telegram, WeatherAPI.com,
 | `/dog`, когда Dog CEO подменён моком со ссылкой на не-картинку (см. ниже) | `⚠️ Не получилось отправить фото, попробуй ещё раз.` |
 
 Мок для отказа Telegram: в отдельном терминале `cd docs/manual-check/broken-dog-photo && python3 -m http.server 8765 --bind 127.0.0.1`, в `.env.local` задать `DOG_API_URL=http://127.0.0.1:8765` и перезапустить `npm start`. Мок отвечает `success` со ссылкой `https://example.com/not-a-dog.jpg`, Telegram не может отправить её как фото.
+
+### ⭐ `/fact`
+
+| Сообщение | Ожидаемый ответ |
+|---|---|
+| `/fact` | `💡 <факт на английском>` |
+| `/fact` два раза подряд | Два ответа, обычно разные факты |
+| `/Fact@<имя_бота>` (в группе) | `💡 <факт>` |
+| `/fact пожалуйста` | `💡 <факт>`, лишнее слово игнорируется |
+| `/fact`, когда в `.env.local` задан `FACT_API_URL=https://uselessfacts.jsph.pl/api/v2/nope` | `⚠️ Сервис фактов сейчас недоступен, попробуй позже.` |
+| `/joke` при том же неверном `FACT_API_URL` | Шутка: бот продолжает работать |
 
 ### `/weather` и `/convert` (работают как до доработок)
 

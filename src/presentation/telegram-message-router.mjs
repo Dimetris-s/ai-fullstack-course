@@ -4,6 +4,7 @@ import { showWeatherUseCase } from '../application/show-weather-use-case.mjs';
 import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
 import { showJokeUseCase } from '../application/show-joke-use-case.mjs';
 import { showDogUseCase } from '../application/show-dog-use-case.mjs';
+import { showFactUseCase } from '../application/show-fact-use-case.mjs';
 import { errorPresenter } from './error-presenter.mjs';
 
 const AMOUNT_PATTERN = /^\d+([.,]\d+)?$/;
@@ -35,6 +36,9 @@ export const telegramMessageRouter = {
           break;
         case "dog":
           await showDogUseCase.execute({ chatId });
+          break;
+        case "fact":
+          await showFactUseCase.execute({ chatId });
           break;
         default:
           await showCommandsUseCase.execute({ chatId, isUnknownCommand: true });

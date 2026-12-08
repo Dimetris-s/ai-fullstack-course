@@ -10,6 +10,7 @@ System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(jokeApi, "JokeAPI", "Шутки")
 System_Ext(dogApi, "Dog CEO", "Фото собак")
+System_Ext(factApi, "Useless Facts", "Факты")
 
 System_Boundary(crm, "CRM Bot Backend") {
   Container(backend, "Bot Backend", "Node.js, Hono, @hono/node-server", "HTTP-сервер: POST /telegram/webhook, GET /health; роутинг команд, use cases, presenter'ы, адаптеры внешних API. Настройки из переменных окружения")
@@ -22,6 +23,7 @@ Rel(backend, weatherApi, "Погода", "HTTPS/JSON")
 Rel(backend, frankfurter, "Курсы", "HTTPS/JSON")
 Rel(backend, jokeApi, "Шутки", "HTTPS/JSON")
 Rel(backend, dogApi, "Фото", "HTTPS/JSON")
+Rel(backend, factApi, "Факты", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

@@ -7,6 +7,7 @@ const COMMANDS = [
   { command: "weather", description: "Погода сейчас: /weather Минск" },
   { command: "joke", description: "Шутка: /joke или /joke programming" },
   { command: "dog", description: "Случайное фото собаки" },
+  { command: "fact", description: "Случайный факт" },
 ];
 
 export const showCommandsUseCase = {

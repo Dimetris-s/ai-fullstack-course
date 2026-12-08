@@ -1,0 +1,27 @@
+@startuml 05-fact-failures
+title /fact — отказ Useless Facts (AC-5)
+
+actor "Пользователь" as user
+participant "Telegram" as telegram
+box "Bot Backend" #F8F9FA
+  participant "telegramMessageRouter\n(presentation)" as router
+  participant "showFactUseCase\n(application)" as useCase
+  participant "factPresenter\n(presentation)" as presenter
+  participant "factApiClient\n(adapters)" as factClient
+  participant "telegramApiClient\n(adapters)" as tgClient
+end box
+participant "Useless Facts" as factApi
+
+user -> telegram : /fact
+telegram -> router : route(message)
+router -> useCase : execute({ chatId })
+useCase -> factClient : getRandomFact()
+factClient -> factApi : GET /facts/random?language=en
+factApi --> factClient : сеть недоступна / не 2xx (тело не JSON) / нет строки text
+factClient --> useCase : throw Error
+useCase -> presenter : serviceUnavailable()
+presenter --> useCase : "⚠️ Сервис фактов сейчас недоступен, попробуй позже."
+useCase -> tgClient : sendMessage({ chatId, text })
+tgClient -> telegram : sendMessage
+telegram --> user : сообщение об ошибке
+@enduml

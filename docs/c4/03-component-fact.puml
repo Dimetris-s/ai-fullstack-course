@@ -1,0 +1,40 @@
+@startuml 03-component-fact
+!include <C4/C4_Component>
+
+AddRelTag("exception", $lineColor="#d9480f", $textColor="#d9480f", $lineStyle=DashedLine(), $legendText="временное исключение application → presentation")
+
+title Component — /fact (showFactUseCase)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(factApi, "Useless Facts", "uselessfacts.jsph.pl/api/v2")
+
+Container_Boundary(backend, "Bot Backend (Node.js)") {
+  Boundary(presentation, "presentation") {
+    Component(webhookServer, "telegramWebhookServer", "Hono app", "POST /telegram/webhook")
+    Component(router, "telegramMessageRouter", "switch по команде", "Слова после /fact игнорирует")
+    Component(presenter, "factPresenter", "строки", "fact({ text }), serviceUnavailable()")
+    Component(format, "telegramFormat", "строки", "escapeHtml")
+  }
+
+  Boundary(application, "application") {
+    Component(useCase, "showFactUseCase", "use case", "Факт; ошибка адаптера → «сервис фактов недоступен»")
+  }
+
+  Boundary(adapters, "adapters") {
+    Component(tgClient, "telegramApiClient", "fetch", "sendMessage")
+    Component(factClient, "factApiClient", "fetch", "getRandomFact() → { text }; нет строки text → throw")
+  }
+}
+
+Rel(telegram, webhookServer, "POST /telegram/webhook", "HTTPS")
+Rel(webhookServer, router, "route(message)")
+Rel(router, useCase, "execute({ chatId })")
+Rel(useCase, factClient, "getRandomFact()")
+Rel(useCase, presenter, "текст ответа", $tags="exception")
+Rel(presenter, format, "escapeHtml")
+Rel(useCase, tgClient, "sendMessage")
+Rel(factClient, factApi, "GET /facts/random?language=en", "HTTPS/JSON")
+Rel(tgClient, telegram, "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

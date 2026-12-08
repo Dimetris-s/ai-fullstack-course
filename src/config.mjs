@@ -9,6 +9,7 @@ const OPTIONAL_ENV = {
   port: { envName: "PORT", defaultValue: "3002" },
   jokeApiUrl: { envName: "JOKE_API_URL", defaultValue: "https://v2.jokeapi.dev" },
   dogApiUrl: { envName: "DOG_API_URL", defaultValue: "https://dog.ceo/api" },
+  factApiUrl: { envName: "FACT_API_URL", defaultValue: "https://uselessfacts.jsph.pl/api/v2" },
 };
 
 const missing = Object.entries(REQUIRED_ENV)

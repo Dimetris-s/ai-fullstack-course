@@ -20,6 +20,7 @@ src/presentation/weather-presenter.mjs           — тексты /weather
 src/presentation/convert-presenter.mjs           — тексты /convert
 src/presentation/joke-presenter.mjs              — тексты /joke
 src/presentation/dog-presenter.mjs               — тексты /dog (только ошибки: у фото нет подписи)
+src/presentation/fact-presenter.mjs              — тексты /fact
 src/presentation/error-presenter.mjs             — общий текст ошибки роутера
 
 src/application/show-commands-use-case.mjs       — приветствие / ответ по умолчанию + список команд для меню бота
@@ -27,12 +28,14 @@ src/application/show-weather-use-case.mjs        — погода по горо�
 src/application/convert-currency-use-case.mjs    — конвертация валют
 src/application/show-joke-use-case.mjs           — шутка, при желании из категории
 src/application/show-dog-use-case.mjs            — случайное фото собаки
+src/application/show-fact-use-case.mjs           — случайный факт
 
 src/adapters/telegram-api-client.mjs             — Telegram Bot API
 src/adapters/weather-api-client.mjs              — WeatherAPI.com, ключ в config.weatherApiKey
 src/adapters/frankfurter-api-client.mjs          — Frankfurter (курсы ЕЦБ), без ключа
 src/adapters/joke-api-client.mjs                 — JokeAPI, без ключа, адрес в config.jokeApiUrl
 src/adapters/dog-api-client.mjs                  — Dog CEO, без ключа, адрес в config.dogApiUrl
+src/adapters/fact-api-client.mjs                 — Useless Facts, без ключа, адрес в config.factApiUrl
 
 .env, .env.local                                 — переменные окружения, в git не попадают; шаблон — .env.example
 render.yaml                                      — Render Blueprint: env из Secret File /etc/secrets/.env, health check /health, docs/ и *.md не триггерят деплой
@@ -118,7 +121,7 @@ index.mjs    → presentation, application, adapters   (сборка и стар
 - **Один объект — один файл.** Файлы в kebab-case, объект внутри — camelCase с тем же смыслом: `weather-api-client.mjs` → `weatherApiClient`.
 - Именование по роли: `*-use-case` — application, `*-presenter` / `*-server` / `*-router` — presentation, `*-api-client` — adapters.
 - Константы объявляются в том файле, где используются.
-- **Конфигурация.** Все переменные окружения читаются только в `config.mjs`, остальной код импортирует объект `config`. Обязательные (`TELEGRAM_TOKEN`, `WEATHER_API_KEY`, `WEBHOOK_SECRET`, `PUBLIC_URL`) без значения роняют приложение на старте. Необязательные имеют значения по умолчанию: `PORT`, а также адреса сервисов, сбой которых нужно уметь воспроизвести руками (`JOKE_API_URL`, `DOG_API_URL`). Секреты не хардкодятся и не попадают в git: в репозитории только `.env.example`, на Render — Secret File.
+- **Конфигурация.** Все переменные окружения читаются только в `config.mjs`, остальной код импортирует объект `config`. Обязательные (`TELEGRAM_TOKEN`, `WEATHER_API_KEY`, `WEBHOOK_SECRET`, `PUBLIC_URL`) без значения роняют приложение на старте. Необязательные имеют значения по умолчанию: `PORT`, а также адреса сервисов, сбой которых нужно уметь воспроизвести руками (`JOKE_API_URL`, `DOG_API_URL`, `FACT_API_URL`). Секреты не хардкодятся и не попадают в git: в репозитории только `.env.example`, на Render — Secret File.
 
 ## Как развивать проект
 
