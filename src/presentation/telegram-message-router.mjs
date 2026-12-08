@@ -4,7 +4,7 @@ import { showWeatherUseCase } from '../application/show-weather-use-case.mjs';
 import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
 import { showJokeUseCase } from '../application/show-joke-use-case.mjs';
 import { showDogUseCase } from '../application/show-dog-use-case.mjs';
-import { telegramTexts } from '../application/telegram-texts.mjs';
+import { errorPresenter } from './error-presenter.mjs';
 
 const AMOUNT_PATTERN = /^\d+([.,]\d+)?$/;
 
@@ -25,13 +25,13 @@ export const telegramMessageRouter = {
           await showCommandsUseCase.execute({ chatId, firstName: message.from?.first_name });
           break;
         case "weather":
-          await showWeatherUseCase.execute({ chatId, city: this.parseCity(args) });
+          await showWeatherUseCase.execute({ chatId, city: this.joinWords(args) });
           break;
         case "convert":
           await convertCurrencyUseCase.execute({ chatId, ...this.parseConvertArgs(args) });
           break;
         case "joke":
-          await showJokeUseCase.execute({ chatId, category: args.join("") });
+          await showJokeUseCase.execute({ chatId, category: this.joinWords(args) });
           break;
         case "dog":
           await showDogUseCase.execute({ chatId });
@@ -42,12 +42,12 @@ export const telegramMessageRouter = {
     } catch (error) {
       console.error("Failed to handle message", error);
       await telegramApiClient
-        .sendMessage({ chatId, text: telegramTexts.error() })
+        .sendMessage({ chatId, text: errorPresenter.error() })
         .catch((sendError) => console.error("Failed to send error message", sendError));
     }
   },
 
-  parseCity(args) {
+  joinWords(args) {
     return args.length > 0 ? args.join(" ") : undefined;
   },
 

@@ -5,6 +5,7 @@ services:
     plan: free
     buildCommand: npm ci
     startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    healthCheckPath: /health
     buildFilter:
       ignoredPaths:
         - docs/**

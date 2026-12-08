@@ -1,11 +1,11 @@
 import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
-import { telegramTexts } from './telegram-texts.mjs';
+import { commandsPresenter } from '../presentation/commands-presenter.mjs';
 
 const COMMANDS = [
-  { command: "start", description: "Приветствие и список команд" },
-  { command: "convert", description: "Конвертация валют: /convert 100 EUR USD" },
-  { command: "weather", description: "Погода в городе: /weather Минск" },
-  { command: "joke", description: "Случайная шутка: /joke или /joke programming" },
+  { command: "start", description: "Приветствие" },
+  { command: "convert", description: "Конвертация валют: /convert 100 USD EUR" },
+  { command: "weather", description: "Погода сейчас: /weather Минск" },
+  { command: "joke", description: "Шутка: /joke или /joke programming" },
   { command: "dog", description: "Случайное фото собаки" },
 ];
 
@@ -14,8 +14,8 @@ export const showCommandsUseCase = {
 
   async execute({ chatId, firstName, isUnknownCommand = false }) {
     const text = isUnknownCommand
-      ? telegramTexts.unknownCommand({ commands: COMMANDS })
-      : telegramTexts.greeting({ firstName, commands: COMMANDS });
+      ? commandsPresenter.unknownCommand()
+      : commandsPresenter.greeting({ firstName });
 
     await telegramApiClient.sendMessage({ chatId, text });
   },

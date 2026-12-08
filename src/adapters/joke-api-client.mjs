@@ -1,25 +1,23 @@
-const JOKE_API_URL = "https://v2.jokeapi.dev";
+import { config } from '../config.mjs';
+
 const NO_MATCHING_JOKE_CODE = 106;
 
 export const jokeApiClient = {
   async getRandomJoke({ category }) {
-    const response = await fetch(`${JOKE_API_URL}/joke/${encodeURIComponent(category)}?safe-mode`);
+    const response = await fetch(`${config.jokeApiUrl}/joke/${encodeURIComponent(category)}?safe-mode`);
     const data = await response.json().catch(() => null);
 
-    if (data?.error && data.code === NO_MATCHING_JOKE_CODE) return null;
-    if (!response.ok || !data || data.error) throw new Error(`JokeAPI error ${response.status}`);
-
-    if (data.type === "twopart") {
-      return { category: data.category, setup: data.setup, delivery: data.delivery };
+    if (data?.error === true && data.code === NO_MATCHING_JOKE_CODE) return null;
+    if (!response.ok || data?.error !== false) {
+      throw new Error(`JokeAPI error ${response.status}: ${data?.message ?? "unexpected body"}`);
     }
-    return { category: data.category, text: data.joke };
-  },
 
-  async getCategories() {
-    const response = await fetch(`${JOKE_API_URL}/categories`);
-    if (!response.ok) throw new Error(`JokeAPI error ${response.status}`);
-
-    const data = await response.json();
-    return data.categories;
+    if (data.type === "single" && typeof data.joke === "string") {
+      return { text: data.joke };
+    }
+    if (data.type === "twopart" && typeof data.setup === "string" && typeof data.delivery === "string") {
+      return { setup: data.setup, delivery: data.delivery };
+    }
+    throw new Error(`JokeAPI unexpected joke format: type ${data.type}`);
   },
 };

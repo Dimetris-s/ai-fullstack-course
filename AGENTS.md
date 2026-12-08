@@ -39,6 +39,7 @@ render.yaml                                      — Render Blueprint: env из 
 
 docs/specs/                                      — спецификации бизнеса (NN-название.md)
 docs/use-cases/                                  — sequence-диаграммы сценариев: успех и отказы, по паре на команду
+docs/manual-check/                               — фикстуры для ручной проверки сбоев (мок Dog CEO со ссылкой на не-картинку)
 docs/c4/                                         — C4: контекст, контейнеры, компоненты по одному на use case, deployment local и production
 README.md                                        — команды, запуск, таблица ручной проверки
 ```

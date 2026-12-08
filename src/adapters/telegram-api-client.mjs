@@ -19,8 +19,8 @@ export const telegramApiClient = {
     await this.call("sendMessage", { chat_id: chatId, text, parse_mode: "HTML" });
   },
 
-  async sendPhoto({ chatId, photoUrl, caption }) {
-    await this.call("sendPhoto", { chat_id: chatId, photo: photoUrl, caption, parse_mode: "HTML" });
+  async sendPhoto({ chatId, photoUrl }) {
+    await this.call("sendPhoto", { chat_id: chatId, photo: photoUrl });
   },
 
   async setWebhook({ url, secretToken }) {

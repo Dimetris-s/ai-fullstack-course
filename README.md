@@ -1,4 +1,4 @@
-# CRM backend — Telegram-бот (week 1)
+# CRM backend — Telegram-бот (week 2)
 
 Telegram-бот на Node.js и Hono с трёхслойной архитектурой: `presentation → application → adapters`.
 Это первая точка входа будущей CRM: клиенты общаются с бизнесом через чат-ботов.
@@ -7,61 +7,126 @@ Telegram-бот на Node.js и Hono с трёхслойной архитект�
 
 | Команда | Что делает | API |
 |---|---|---|
-| `/start` | Приветствие и список команд | — |
-| `/convert 100 EUR USD` | Конвертация суммы из одной валюты в другую по курсу ЕЦБ | [Frankfurter](https://frankfurter.dev) |
+| `/start` | Приветствие с примерами команд | — |
+| `/convert 100 USD EUR` | Конвертация суммы по курсу ЕЦБ | [Frankfurter](https://frankfurter.dev) |
 | `/weather Минск` | Текущая погода в городе | [WeatherAPI.com](https://www.weatherapi.com) |
-| `/joke`, `/joke programming` ⭐ | Случайная шутка, можно указать категорию | [JokeAPI](https://v2.jokeapi.dev) |
-| `/dog` ⭐ | Случайное фото собаки | [Dog CEO](https://dog.ceo/dog-api/) |
+| `/joke`, `/joke programming` | Случайная безопасная шутка, можно указать категорию | [JokeAPI](https://v2.jokeapi.dev) |
+| `/dog` | Случайное фото собаки картинкой | [Dog CEO](https://dog.ceo/dog-api/) |
+| любое другое сообщение | «Рад буду помочь, выбери команду:» и список команд | — |
 
-Все API бесплатные. Ключ нужен только для WeatherAPI.com (бесплатный, выдаётся при регистрации).
+Ключ нужен только для WeatherAPI.com (бесплатный, выдаётся при регистрации).
+Требования бизнеса к `/joke` и `/dog` — в [`docs/specs`](docs/specs).
 
-- `/weather` и `/convert` проверяют формат команды. Если не хватает аргументов, сумма не число или город/валюта не найдены, бот объясняет ошибку и показывает правильный формат.
-- ⭐ `/joke` и `/dog` — дополнительные команды на API без ключа. Они нужны, чтобы разрядить общение с ботом: клиент, который ждёт ответа менеджера, может получить шутку или фото собаки.
-- `/joke` поддерживает оба формата JokeAPI: `single` (одна строка) и `twopart` (вопрос + ответ, ответ спрятан под спойлер).
-- Неверная категория (`/joke abracadabra`) → бот отвечает списком доступных категорий.
-- Если внешний API не ответил (сеть, статус не 2xx) → бот пишет «Сервис сейчас не отвечает…» и продолжает работать.
-
-## Скриншоты
-
-`/start` — приветствие и список команд:
-
-![Диалог с ботом: /start](docs/screenshots/start.png)
-
-`/weather`: без города, реальный город и бессмыслица, которую WeatherAPI не распознал:
-
-![Диалог с ботом: /weather](docs/screenshots/weather.png)
-
-`/convert`: успешная конвертация и ошибки контракта — не хватает аргументов, сумма не число:
-
-![Диалог с ботом: /convert](docs/screenshots/convert.png)
-
-⭐ `/joke` с категориями (`Pun`, `misc`, `christmas`), `/dog` и `/joke` без аргумента. Ответ на двухчастную шутку спрятан под спойлер:
-
-![Диалог с ботом: /joke и /dog](docs/screenshots/joke.jpg)
-
-## Запуск
+## Запуск локально
 
 ```bash
 npm install
-cp .env.example .env             # токен от @BotFather, ключ WeatherAPI.com, WEBHOOK_SECRET — любая строка, PUBLIC_URL — адрес тоннеля
+cp .env.example .env             # заполнить, см. «Конфигурация»
 npm run tunnel                   # в отдельном терминале, адрес вписать в PUBLIC_URL
 npm start
 ```
 
-`.env` в git не попадает.
+## Конфигурация
 
-## Архитектура
+Все настройки читаются из переменных окружения в `src/config.mjs`. `npm start` загружает `.env`, затем `.env.local` (если есть, его значения важнее). Оба файла в git не попадают, шаблон — `.env.example`.
+
+| Переменная | Обязательная | Что это |
+|---|---|---|
+| `TELEGRAM_TOKEN` | да | токен бота от @BotFather |
+| `WEATHER_API_KEY` | да | ключ WeatherAPI.com |
+| `WEBHOOK_SECRET` | да | любая строка, Telegram присылает её в заголовке webhook |
+| `PUBLIC_URL` | да | публичный адрес бэкенда, на него ставится webhook |
+| `PORT` | нет, `3002` | порт HTTP-сервера |
+| `JOKE_API_URL` | нет, `https://v2.jokeapi.dev` | адрес JokeAPI |
+| `DOG_API_URL` | нет, `https://dog.ceo/api` | адрес Dog CEO |
+
+Без обязательной переменной приложение падает на старте и пишет, какой не хватает.
+
+## Деплой
+
+Render по [`render.yaml`](render.yaml):
+- web-сервис, `npm ci`, старт `node --env-file=/etc/secrets/.env src/index.mjs`;
+- секреты лежат в Render Secret File `/etc/secrets/.env`, не в репозитории; `PUBLIC_URL` — адрес сервиса на Render;
+- health check — `GET /health`, отвечает `200 {"status":"ok"}`;
+- изменения только в `docs/**` и `*.md` деплой не запускают.
+
+## Архитектура и документация
 
 ```
-src/presentation/   Hono webhook, роутер команд
-src/application/    use cases — сами отправляют ответ в Telegram; тексты для Telegram
+src/presentation/   Hono webhook и /health, роутер команд, presenter'ы (тексты ответов)
+src/application/    use cases — проверяют контракт команды и сами отправляют ответ
 src/adapters/       клиенты внешних API: Telegram, WeatherAPI.com, Frankfurter, JokeAPI, Dog CEO
 ```
 
-Presentation — только роутер: разбирает команду и вызывает use case. Отправка сообщений — часть сценария,
-поэтому её делает use case: одна команда может привести к сообщениям нескольким пользователям (рассылка,
-уведомление менеджера). Для будущего дашборда менеджеров будут свои use cases, а общая логика вынесется отдельно.
+Правила слоёв, зависимостей и именования — в [`AGENTS.md`](AGENTS.md).
 
-C4-диаграммы (PlantUML + SVG) — в [`docs/c4`](docs/c4):
-[контекст](docs/c4/01-context.svg), [контейнеры](docs/c4/02-container.svg),
-[компоненты](docs/c4/03-component.svg), [deployment](docs/c4/04-deployment.svg).
+- Спецификации: [`docs/specs`](docs/specs).
+- Сценарии успеха и отказов: [`docs/use-cases`](docs/use-cases).
+- C4 (PlantUML + SVG): [контекст](docs/c4/01-context.svg), [контейнеры](docs/c4/02-container.svg),
+  компоненты по use case — [/start и ответ по умолчанию](docs/c4/03-component-commands.svg),
+  [/weather](docs/c4/03-component-weather.svg), [/convert](docs/c4/03-component-convert.svg),
+  [/joke](docs/c4/03-component-joke.svg), [/dog](docs/c4/03-component-dog.svg),
+  [общая ошибка и /health](docs/c4/03-component-errors.svg);
+  deployment — [локально](docs/c4/04-deployment-local.svg), [production](docs/c4/04-deployment-production.svg).
+
+## Ручная проверка
+
+Автотестов пока нет. Таблица описывает, что бот должен ответить на каждое сообщение. Перевод строки в ответе обозначен `⏎`.
+
+### `/start` и ответ по умолчанию
+
+| Сообщение | Ожидаемый ответ |
+|---|---|
+| `/start` | `👋 Привет, <имя>! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.` ⏎ `Попробуй, например:` ⏎ `/convert 100 USD EUR` ⏎ `/weather Минск` ⏎ `/joke programming` ⏎ `/dog` |
+| `привет` | `Рад буду помочь, выбери команду:` и пять строк: `/start - приветствие`, `/convert <сумма> <из валюты> <в валюту> - конвертация, например /convert 100 USD EUR`, `/weather <город> - погода сейчас, например /weather Минск`, `/joke [категория] - шутка, например /joke programming`, `/dog - случайное фото собаки` |
+| `/unknown` | То же, что на `привет` |
+
+### `/joke`
+
+| Сообщение | Ожидаемый ответ |
+|---|---|
+| `/joke` | `😄 <шутка из любой категории>` на английском |
+| `/joke programming` | `😄 <шутка из категории Programming>` |
+| `/Joke@<имя_бота> PROGRAMMING` (в группе) | `😄 <шутка из категории Programming>` |
+| `/joke` несколько раз, пока не попадётся шутка из двух частей | `😄 <завязка>` ⏎ пустая строка ⏎ `<развязка>` |
+| `/joke` несколько раз, пока не попадётся шутка из одной части | `😄 <текст шутки>` |
+| `/joke foo` | `❌ Не нашёл шуток в категории «foo».` ⏎ `Формат: /joke или /joke <категория>` ⏎ `Например: /joke programming` |
+| `/joke dark` (в безопасном режиме шуток нет) | `❌ Не нашёл шуток в категории «dark».` + та же подсказка формата |
+| `/joke programming please` | `🤔 Не понял запрос.` ⏎ `Формат: /joke или /joke <категория>` ⏎ `Например: /joke programming` |
+| `/joke`, когда в `.env.local` задан `JOKE_API_URL=https://v2.jokeapi.dev/nope` | `⚠️ Сервис шуток сейчас недоступен, попробуй позже.` |
+| `/start` при том же неверном `JOKE_API_URL` | Обычное приветствие: бот продолжает работать |
+
+### `/dog`
+
+| Сообщение | Ожидаемый ответ |
+|---|---|
+| `/dog` | Фото собаки картинкой, без подписи и без ссылки |
+| `/dog` два раза подряд | Два фото, обычно разные |
+| `/Dog@<имя_бота>` (в группе) | Фото собаки |
+| `/dog пожалуйста` | Фото собаки, лишнее слово игнорируется |
+| `/dog`, когда в `.env.local` задан `DOG_API_URL=https://no-such-host.invalid` | `⚠️ Сервис с фото собак сейчас недоступен, попробуй позже.` |
+| `/joke` при том же неверном `DOG_API_URL` | Шутка: бот продолжает работать |
+| `/dog`, когда Dog CEO подменён моком со ссылкой на не-картинку (см. ниже) | `⚠️ Не получилось отправить фото, попробуй ещё раз.` |
+
+Мок для отказа Telegram: в отдельном терминале `cd docs/manual-check/broken-dog-photo && python3 -m http.server 8765 --bind 127.0.0.1`, в `.env.local` задать `DOG_API_URL=http://127.0.0.1:8765` и перезапустить `npm start`. Мок отвечает `success` со ссылкой `https://example.com/not-a-dog.jpg`, Telegram не может отправить её как фото.
+
+### `/weather` и `/convert` (работают как до доработок)
+
+| Сообщение | Ожидаемый ответ |
+|---|---|
+| `/weather Минск` | Жирным `Минск, Беларусь`, затем эмодзи и описание погоды, температура и «ощущается как», влажность, ветер в м/с |
+| `/weather` | `😕 Не указан город.` ⏎ `Формат: /weather город, например /weather Минск или /weather New York.` |
+| `/weather абвгдабвгд` | `😕 Не понял, что за место «абвгдабвгд». Проверь название.` + формат |
+| `/convert 10 usd eur` | Жирным `💱 10 USD = <сумма> EUR` ⏎ `Курс: 1 USD = <курс> EUR` ⏎ `Данные ЕЦБ на <дата>` |
+| `/convert 10 usd` | `😕 Нужно три значения: сумма и две валюты.` ⏎ `Формат: /convert сумма из_валюты в_валюту, например /convert 100 EUR USD.` |
+| `/convert abc usd eur` | `😕 Сумма должна быть положительным числом, например 100 или 12.5.` + формат |
+| `/convert 10 usd xyz` | `😕 Не знаю валюту: XYZ.` ⏎ `Доступны: <список валют>` + формат |
+
+### Бэкенд
+
+| Запрос | Ожидаемый ответ |
+|---|---|
+| `GET /health` | `200`, `{"status":"ok"}` |
+| `POST /telegram/webhook` без заголовка секрета | `401`, `{"error":"Invalid secret token"}` |
+| `GET /anything` | `404`, `{"message":"Not Found ☕️","code":"404"}` |
+| `npm start` без `TELEGRAM_TOKEN` в `.env` | Приложение не стартует: `Не заданы обязательные переменные окружения: TELEGRAM_TOKEN (config.telegramToken)…` |
