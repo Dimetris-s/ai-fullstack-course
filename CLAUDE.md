@@ -10,8 +10,8 @@
 
 ```
 index.mjs                                    — точка входа: serve() + setWebhook + setMyCommands
-token.mjs                                    — токен бота и ключ WeatherAPI.com (в git не попадает, шаблон — token.example.mjs)
-.env                                         — WEBHOOK_SECRET, PUBLIC_URL (в git не попадает, шаблон — .env.example)
+config.mjs                                   — объект config: все переменные окружения из process.env
+.env                                         — TELEGRAM_TOKEN, WEATHER_API_KEY, WEBHOOK_SECRET, PUBLIC_URL, PORT (в git не попадает, шаблон — .env.example)
 
 presentation/telegram-webhook-server.mjs     — Hono-приложение, POST /telegram/webhook, проверка секрета
 presentation/telegram-message-router.mjs     — разбор команд и вызов use cases
@@ -24,7 +24,7 @@ application/show-joke-use-case.mjs           — шутка по категор�
 application/show-dog-use-case.mjs            — случайное фото собаки
 
 adapters/telegram-api-client.mjs             — Telegram Bot API
-adapters/weather-api-client.mjs              — WeatherAPI.com (текущая погода по городу), ключ в token.mjs
+adapters/weather-api-client.mjs              — WeatherAPI.com (текущая погода по городу), ключ в config.weatherApiKey
 adapters/frankfurter-api-client.mjs          — Frankfurter (курсы ЕЦБ), без ключа
 adapters/joke-api-client.mjs                 — JokeAPI, без ключа
 adapters/dog-api-client.mjs                  — Dog CEO, без ключа
@@ -33,7 +33,7 @@ docs/c4/                                     — C4-диаграммы (PlantUML
 ```
 
 Запуск:
-1. `cp token.example.mjs token.mjs` и вставить токен, `cp .env.example .env` и заполнить.
+1. `cp .env.example .env` и заполнить.
 2. `npm run tunnel` — получить публичный адрес, вписать его в `PUBLIC_URL`.
 3. `npm start`.
 
@@ -79,9 +79,10 @@ index.mjs    → presentation, application, adapters   (сборка и стар
 - **Никаких классов.** Каждый компонент — объектный литерал: `export const name = { ... }`.
 - **Никакого DI.** Объекты импортируют друг друга напрямую.
 - **Никаких entities и доменных моделей.** Между слоями — простые объекты.
+- **Никаких комментариев.** Код должен быть понятен из имён и структуры. Если без комментария непонятно — переименуй или упрости код, а не поясняй его. Комментарии засоряют контекст, устаревают и врут.
 - **Один объект — один файл.** Файлы в kebab-case, объект внутри — camelCase с тем же смыслом: `weather-api-client.mjs` → `weatherApiClient`.
 - Именование по роли: `*-use-case` / `*-texts` — application, `*-api-client` — adapters, `*-server` / `*-router` — presentation.
-- Константы объявляются в том файле, где используются. Секреты не хардкодятся: токен бота и ключ WeatherAPI — в `token.mjs`, остальное — в `.env` через `process.env`.
+- Константы объявляются в том файле, где используются. Секреты не хардкодятся: все переменные окружения лежат в `.env`, читаются только в `config.mjs`, остальной код импортирует объект `config`, а не обращается к `process.env`.
 
 ## Как развивать проект
 

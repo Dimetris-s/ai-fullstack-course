@@ -9,7 +9,7 @@ System(bot, "CRM Bot Backend", "Отвечает на команды бота: �
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставляет сообщения через webhook, принимает ответы")
 System_Ext(cloudflare, "Cloudflare Quick Tunnel", "<random>.trycloudflare.com: публичный HTTPS-адрес для локального сервера")
-System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com: текущая погода по городу, ключ в token.mjs")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com: текущая погода по городу, ключ в .env")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev: курсы валют ЕЦБ, без ключа")
 System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev: случайные шутки по категориям")
 System_Ext(dogApi, "Dog CEO", "dog.ceo: случайные фото собак")

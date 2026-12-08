@@ -4,7 +4,6 @@ const NO_MATCHING_JOKE_CODE = 106;
 export const jokeApiClient = {
   async getRandomJoke({ category }) {
     const response = await fetch(`${JOKE_API_URL}/joke/${encodeURIComponent(category)}?safe-mode`);
-    // На несуществующую категорию API отвечает 400 с JSON, поэтому статус проверяем после разбора тела.
     const data = await response.json().catch(() => null);
 
     if (data?.error && data.code === NO_MATCHING_JOKE_CODE) return null;

@@ -27,7 +27,7 @@ Deployment_Node(devMachine, "Машина разработчика", "macOS") {
     Container(tunnel, "Tunnel Client", "cloudflared tunnel --url http:~//localhost:3002", "Пробрасывает запросы на локальный порт")
   }
   Deployment_Node(nodeRuntime, "Node.js runtime", "Node.js v26") {
-    Container(backend, "Bot Backend", "Hono 4.13, @hono/node-server 2.1", "localhost:3002; токен бота и ключ WeatherAPI в token.mjs, остальное в .env")
+    Container(backend, "Bot Backend", "Hono 4.13, @hono/node-server 2.1", "localhost:3002; секреты и настройки в .env")
   }
 }
 

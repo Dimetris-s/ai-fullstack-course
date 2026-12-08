@@ -43,13 +43,12 @@ Telegram-бот на Node.js и Hono с трёхслойной архитект�
 
 ```bash
 npm install
-cp token.example.mjs token.mjs   # вставить токен от @BotFather и ключ WeatherAPI.com
-cp .env.example .env             # WEBHOOK_SECRET — любая строка, PUBLIC_URL — адрес тоннеля
+cp .env.example .env             # токен от @BotFather, ключ WeatherAPI.com, WEBHOOK_SECRET — любая строка, PUBLIC_URL — адрес тоннеля
 npm run tunnel                   # в отдельном терминале, адрес вписать в PUBLIC_URL
 npm start
 ```
 
-`token.mjs` и `.env` в git не попадают.
+`.env` в git не попадает.
 
 ## Архитектура
 

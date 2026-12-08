@@ -47,12 +47,10 @@ export const telegramMessageRouter = {
     }
   },
 
-  // Город может состоять из нескольких слов («New York»), поэтому склеиваем их.
   parseCity(args) {
     return args.length > 0 ? args.join(" ") : undefined;
   },
 
-  // /convert <сумма> <из> <в>. Лишние слова попадают в «в» и не пройдут проверку валюты в use case.
   parseConvertArgs([amountText, from, ...rest]) {
     return {
       amount: this.parseAmount(amountText),
@@ -61,7 +59,6 @@ export const telegramMessageRouter = {
     };
   },
 
-  // undefined — суммы нет, NaN — вместо суммы что-то, что не является числом.
   parseAmount(text) {
     if (text === undefined) return undefined;
     return AMOUNT_PATTERN.test(text) ? Number(text.replace(",", ".")) : NaN;

@@ -1,10 +1,8 @@
-import { WEATHER_API_KEY } from '../token.mjs';
+import { config } from '../config.mjs';
 
 const CURRENT_WEATHER_URL = "https://api.weatherapi.com/v1/current.json";
 const LOCATION_NOT_FOUND_CODE = 1006;
 
-// Коды состояний WeatherAPI.com → нейтральные состояния, чтобы остальные слои не знали формат API.
-// Полный список: https://www.weatherapi.com/docs/weather_conditions.json
 const CONDITION_BY_CODE = {
   1000: "clear",
   1003: "partlyCloudy",
@@ -20,9 +18,8 @@ const CONDITION_BY_CODE = {
 };
 
 export const weatherApiClient = {
-  // location — город, страна или любая строка, которую понимает WeatherAPI. null — место не найдено.
   async getCurrentWeather({ location }) {
-    const params = new URLSearchParams({ key: WEATHER_API_KEY, q: location, lang: "ru" });
+    const params = new URLSearchParams({ key: config.weatherApiKey, q: location, lang: "ru" });
     const response = await fetch(`${CURRENT_WEATHER_URL}?${params}`);
     const data = await response.json().catch(() => null);
 

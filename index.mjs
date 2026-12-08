@@ -1,18 +1,16 @@
 import { serve } from "@hono/node-server";
+import { config } from './config.mjs';
 import { telegramApiClient } from './adapters/telegram-api-client.mjs';
 import { showCommandsUseCase } from './application/show-commands-use-case.mjs';
 import { telegramWebhookServer } from './presentation/telegram-webhook-server.mjs';
 
-const PORT = Number(process.env.PORT ?? 3002);
-const PUBLIC_URL = process.env.PUBLIC_URL;
-
-serve({ fetch: telegramWebhookServer.app.fetch, port: PORT }, async (info) => {
+serve({ fetch: telegramWebhookServer.app.fetch, port: config.port }, async (info) => {
   console.log(`Server is running on http://localhost:${info.port}`);
 
-  const webhookUrl = `${PUBLIC_URL}${telegramWebhookServer.webhookPath}`;
+  const webhookUrl = `${config.publicUrl}${telegramWebhookServer.webhookPath}`;
   const webhookResult = await telegramApiClient.setWebhook({
     url: webhookUrl,
-    secretToken: telegramWebhookServer.webhookSecret,
+    secretToken: config.webhookSecret,
   });
   console.log(`setWebhook ${webhookUrl}:`, webhookResult);
 

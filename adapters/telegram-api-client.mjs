@@ -1,7 +1,7 @@
-import { TELEGRAM_TOKEN } from '../token.mjs';
+import { config } from '../config.mjs';
 
 export const telegramApiClient = {
-  baseUrl: `https://api.telegram.org/bot${TELEGRAM_TOKEN}`,
+  baseUrl: `https://api.telegram.org/bot${config.telegramToken}`,
 
   async call(method, body) {
     const response = await fetch(`${this.baseUrl}/${method}`, {
