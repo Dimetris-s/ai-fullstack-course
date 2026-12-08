@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ai-fullstack-course
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node src/index.mjs
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "**/*.md"
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: PUBLIC_URL
+        value: https://ai-fullstack-course.onrender.com
